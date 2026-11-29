@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RedFolder FX: Impact Alerts</title>
+<title>FX RED ALERT</title>
 
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -62,15 +62,17 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
 .legend{display:flex;gap:14px;font-size:13px;color:var(--tx2);margin:2px 6px 12px;flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:6px}
 .empty{padding:28px;text-align:center;color:var(--tx2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button.on{background:#48484a}}
 </style>
 </head>
 <body>
 <div class="toast" id="toast" role="status"><div class="a" id="ta"></div><div class="b" id="tb"></div><div class="c" id="tc"></div></div>
 
 <div id="v-cal">
-  <div class="sub" style="margin:14px 0 -12px;font-weight:600">RedFolder FX: Impact Alerts</div>
+  <div class="sub" style="margin:14px 0 -12px;font-weight:600">FX RED ALERT</div>
   <h1>Calendar</h1>
-  <div class="sub" id="date"></div>
+  <div class="sub" id="date" style="margin-bottom:2px"></div>
+  <div class="sub" id="st" style="color:var(--blue);cursor:pointer"></div>
   <div class="card next"><div><div class="lbl">Next high impact</div><div class="big" id="cd">--:--</div></div><div style="min-width:0"><div class="ttl" id="nt">Nothing left today</div><div class="lbl" id="nc"></div></div></div>
   <div class="seg" id="day"><button data-d="0" class="on">Today</button><button data-d="1">Tomorrow</button></div>
   <div class="seg" id="imp"><button data-i="3" class="on">High</button><button data-i="2">Medium +</button><button data-i="0">All</button></div>
@@ -99,6 +101,7 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
   <button class="btn" id="pv2">Send me a test heads-up</button>
   <button class="btn" id="pv3">Allow phone notifications</button>
   <div class="sub" style="margin:14px 6px">Alerts are scheduled on your phone, so they arrive even when the app is closed. Open the app about once a week to refresh the calendar. For on-time alerts, set this app’s battery option to Unrestricted.</div>
+  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.1</div>
 </div>
 
 <div class="tab"><button class="on" data-v="cal"><b>🗓</b>Calendar</button><button data-v="set"><b>🔔</b>Alerts</button></div>
@@ -112,9 +115,13 @@ function view(){return Promise.resolve(ALL).then(function(j){
   render()}).catch(function(){$("list").innerHTML='<div class="empty">Couldn’t load the calendar. Check your connection.</div>'})}
 var ALL=[],FEED="https://nfs.faireconomy.media/ff_calendar_thisweek.json";
 function load(){view()}
-function pull(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
-function refresh(){return Promise.all([pull(FEED),pull(FEED.replace("thisweek","nextweek")).catch(function(){return[]})]).then(function(a){
-  ALL=a[0].concat(a[1]);try{localStorage.setItem("nrEv",JSON.stringify({t:Date.now(),e:ALL}))}catch(e){}view();return schedule()}).catch(function(){})}
+function pull(u){var H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+  if(H&&H.get)return H.get({url:u,headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36"}}).then(function(r){if(r.status!==200)throw new Error("HTTP "+r.status);return typeof r.data==="string"?JSON.parse(r.data):r.data});
+  return fetch(u).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function st(t){$("st").textContent=t}
+function refresh(){st("Updating…");return Promise.all([pull(FEED),pull(FEED.replace("thisweek","nextweek")).catch(function(){return[]})]).then(function(a){
+  ALL=a[0].concat(a[1]);try{localStorage.setItem("nrEv",JSON.stringify({t:Date.now(),e:ALL}))}catch(e){}
+  st("Updated "+fm(Date.now())+" · "+ALL.length+" events loaded");view();return schedule()}).catch(function(e){st("Couldn’t update ("+((e&&e.message)||e)+"). Tap here to retry.")})}
 var CLS={0:"gray",3:"hi",2:"med",1:"low"};
 var _={3:"hi",2:"med",1:"low"};
 var S={imp:3,cur:"ALL",dOn:true,dTime:"19:00",dFor:"tomorrow",lOn:true,lead:15};
@@ -128,15 +135,17 @@ function render(){
   $("chips").innerHTML=CURS.map(function(c){return'<button class="chip'+(S.cur===c?" on":"")+'" data-c="'+c+'">'+(c==="ALL"?"All":c)+'</button>'}).join("");
   var n=nowMin();
   var rows=EV.filter(function(e){return e.i>=S.imp&&(S.cur==="ALL"||e.c===S.cur)});
-  $("list").innerHTML=rows.length?rows.map(function(e){return'<div class="row'+(e.m<n?" past":"")+'"><span class="t">'+e.t+'</span><span class="cur">'+e.c+'</span><i class="dot '+CLS[e.i]+'"></i><span class="name">'+e.n+'</span><span class="act">'+e.a+'</span></div>'}).join(""):'<div class="empty">No events match your filters.</div>';
+  $("list").innerHTML=rows.length?rows.map(function(e){return'<div class="row'+(DAY===0&&e.m<n?" past":"")+'"><span class="t">'+e.t+'</span><span class="cur">'+e.c+'</span><i class="dot '+CLS[e.i]+'"></i><span class="name">'+e.n+'</span><span class="act">'+e.a+'</span></div>'}).join(""):'<div class="empty">'+(ALL.length?"No events match your filters.":"No calendar data yet. Tap the blue status line above to retry.")+'</div>';
   document.querySelectorAll("#imp button").forEach(function(b){b.classList.toggle("on",+b.dataset.i===S.imp)});
   tick()
 }
 function tick(){
-  var n=nowMin(),nx=EV.filter(function(e){return e.i===3&&e.m>n&&(S.cur==="ALL"||e.c===S.cur)})[0];
-  if(nx){var s=Math.max(0,Math.round((nx.m-n)*60));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),sc=s%60;
-    $("cd").textContent=(h?h+":":"")+pad(m)+":"+pad(sc);$("nt").textContent=nx.n;$("nc").textContent=nx.c+" · "+nx.t}
-  else{$("cd").textContent="--:--";$("nt").textContent="Nothing left today";$("nc").textContent=""}
+  var now=Date.now(),nx=null;
+  ALL.forEach(function(e){if(e.impact!=="High"||(S.cur!=="ALL"&&e.country!==S.cur))return;var t=Date.parse(e.date);if(t>now&&(!nx||t<nx.t))nx={t:t,c:e.country,n:e.title}});
+  if(nx){var s=Math.round((nx.t-now)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sc=s%60,d=new Date(nx.t),td=new Date().toDateString()===d.toDateString();
+    $("cd").textContent=(h?h+":":"")+pad(m)+":"+pad(sc);$("nt").textContent=nx.n;
+    $("nc").textContent=nx.c+" · "+(td?"":d.toLocaleDateString(undefined,{weekday:"short"})+" ")+fm(nx.t)}
+  else{$("cd").textContent="--:--";$("nt").textContent="No high-impact events ahead";$("nc").textContent=""}
 }
 function toast(a,b,c){$("ta").textContent=a;$("tb").textContent=b;$("tc").textContent=c;$("toast").classList.add("show");
   clearTimeout(toast.t);toast.t=setTimeout(function(){$("toast").classList.remove("show")},7000);
@@ -178,7 +187,7 @@ function schedule(){
         body:day.length?(h.length?h.slice(0,4).map(function(e){return fm(e.ts)+" "+e.c+" "+e.n}).join("\n")+(h.length>4?"\n+"+(h.length-4)+" more":""):"No high-impact news.")+(rest?"\n"+rest+" smaller events: check the app.":""):"Open the app to see the news for "+w+".",
         schedule:{at:at,allowWhileIdle:true}})}}
     var rem=new Date();rem.setDate(rem.getDate()+6);rem.setHours(10,0,0,0);
-    list.push({id:99,title:"Time to refresh",body:"Open RedFolder FX so your alerts stay up to date.",schedule:{at:rem,allowWhileIdle:true}});
+    list.push({id:99,title:"Time to refresh",body:"Open FX RED ALERT so your alerts stay up to date.",schedule:{at:rem,allowWhileIdle:true}});
     return LN.schedule({notifications:list.slice(0,60)})})})}
 function enableAlerts(){
   if(!LN)return toast("Install the app first","Alerts work in the installed Android app","");
@@ -193,6 +202,7 @@ function test(k){
 $("pv1").onclick=function(){test("digest")};$("pv2").onclick=function(){test("lead")};$("pv3").onclick=enableAlerts;
 $("day").onclick=function(e){if(e.target.dataset.d!==undefined){DAY=+e.target.dataset.d;document.querySelectorAll("#day button").forEach(function(b){b.classList.toggle("on",b===e.target)});load()}};
 try{var c=JSON.parse(localStorage.getItem("nrEv")||"null");if(c)ALL=c.e}catch(e){}
+$("st").onclick=refresh;
 sync();render();view();refresh();
 </script>
 </body>
