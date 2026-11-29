@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
 env:
-  APP_VERSION: "1.1"
-  VERSION_CODE: "2"
+  APP_VERSION: "1.1.1"
+  VERSION_CODE: "3"
 jobs:
   build:
     runs-on: ubuntu-latest
