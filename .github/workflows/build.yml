@@ -1,8 +1,11 @@
-name: Build Android APK
+name: Build FX RED ALERT
 on:
   push:
     branches: [main]
   workflow_dispatch:
+env:
+  APP_VERSION: "1.1"
+  VERSION_CODE: "2"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,43 +19,76 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
-      - run: |
+      - name: Create Android project
+        run: |
           mkdir -p www assets
           cp index.html www/index.html
           cp icon-only.png assets/icon-only.png
           npx cap add android
-      - run: |
+      - name: Name, permissions, version, signing
+        run: |
           S=android/app/src/main/res/values/strings.xml
-          sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">RedFolder FX: Impact Alerts</string>|' $S
-          sed -i 's|<string name="title_activity_main">[^<]*</string>|<string name="title_activity_main">Red Alerts FX</string>|' $S
+          sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">FX RED ALERT</string>|' $S
+          sed -i 's|<string name="title_activity_main">[^<]*</string>|<string name="title_activity_main">FX RED ALERT</string>|' $S
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|</manifest>|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/><uses-permission android:name="android.permission.USE_EXACT_ALARM"/><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/></manifest>|' $M
+          python3 - <<'PY'
+          import os,re
+          p='android/app/build.gradle';s=open(p).read()
+          s,n1=re.subn(r'versionCode \d+','versionCode '+os.environ['VERSION_CODE'],s,1)
+          s,n2=re.subn(r'versionName "[^"]*"','versionName "'+os.environ['APP_VERSION']+'"',s,1)
+          sign='''    signingConfigs {
+              release {
+                  storeFile file(System.getenv("KS_PATH"))
+                  storePassword System.getenv("KS_PASS")
+                  keyAlias "fxredalert"
+                  keyPassword System.getenv("KS_PASS")
+                  storeType "pkcs12"
+              }
+          }
+          buildTypes {'''
+          s,n3=re.subn(r'    buildTypes \{',lambda m:sign,s,1)
+          s,n4=re.subn(r'minifyEnabled false','minifyEnabled false\n            signingConfig signingConfigs.release',s,1)
+          assert (n1,n2,n3,n4)==(1,1,1,1),(n1,n2,n3,n4)
+          open(p,'w').write(s)
+          PY
       - run: npx capacitor-assets generate --android
         continue-on-error: true
-      - name: Red folder icon
+      - name: Logo and notification icon
         run: |
           R=android/app/src/main/res
           mkdir -p $R/drawable $R/drawable-nodpi $R/mipmap-anydpi-v26
-          cp icon-only.png $R/drawable-nodpi/rf_icon.png
-          cat > $R/drawable/rf_bg.xml <<'X'
+          cp icon-foreground.png $R/drawable-nodpi/fx_fg.png
+          cp ic_stat_fx.png $R/drawable/ic_stat_fx.png
+          cat > $R/drawable/fx_bg.xml <<'X'
           <?xml version="1.0" encoding="utf-8"?>
-          <color xmlns:android="http://schemas.android.com/apk/res/android" android:color="#E11D1D"/>
-          X
-          cat > $R/drawable/rf_fg.xml <<'X'
-          <?xml version="1.0" encoding="utf-8"?>
-          <inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/rf_icon" android:inset="16%"/>
+          <color xmlns:android="http://schemas.android.com/apk/res/android" android:color="#17171B"/>
           X
           cat > $R/mipmap-anydpi-v26/ic_launcher.xml <<'X'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-          <background android:drawable="@drawable/rf_bg"/>
-          <foreground android:drawable="@drawable/rf_fg"/>
+          <background android:drawable="@drawable/fx_bg"/>
+          <foreground android:drawable="@drawable/fx_fg"/>
           </adaptive-icon>
           X
           cp $R/mipmap-anydpi-v26/ic_launcher.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Restore signing key
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          test -n "$KS_B64" || { echo "The KEYSTORE_B64 secret is missing"; exit 1; }
+          echo "$KS_B64" | base64 -d > $RUNNER_TEMP/fxredalert.p12
+          echo "KS_PATH=$RUNNER_TEMP/fxredalert.p12" >> $GITHUB_ENV
+      - name: Build signed APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/FX-RED-ALERT-v${APP_VERSION}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: RedFolderFX-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: FX-RED-ALERT-v${{ env.APP_VERSION }}
+          path: out/FX-RED-ALERT-v${{ env.APP_VERSION }}.apk
