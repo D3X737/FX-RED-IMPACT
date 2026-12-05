@@ -50,7 +50,12 @@ h1{font-size:42px;margin:8px 0 0;letter-spacing:-1px;line-height:1.08}
 .r .t{font-size:13px;color:var(--tx2);font-variant-numeric:tabular-nums}
 .r .c{font-weight:600;font-size:12.5px}
 .r .d{width:12px;height:12px;border-radius:3px}
-.fc{text-align:right;white-space:nowrap;font-size:11px;color:var(--tx2)}.fc b{font-weight:600;color:var(--tx)}
+.fc{text-align:right;white-space:nowrap;font-size:11px;line-height:1.45;color:var(--tx2)}.fc b{font-weight:600;color:var(--tx)}
+.fc .a{font-size:12.5px;font-weight:600;color:var(--tx)}.fc .a.g{color:#34c759}.fc .a.x{color:#ff453a}
+.r.past.ha{opacity:.85}
+.r.open{border-bottom:0}
+.det{display:flex;gap:18px;font-size:12px;color:var(--tx2);padding:0 0 11px 115px;border-bottom:.5px solid var(--line)}.det b{font-weight:600;color:var(--tx)}
+.sec{font-size:12px;color:var(--tx2);padding:13px 0 8px;border-bottom:.5px solid var(--line)}
 .r.hl{background:color-mix(in srgb,var(--hi) 20%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--hi) 20%,transparent);border-radius:4px}
 .empty{padding:28px 10px;text-align:center;color:var(--tx2)}
 .lnk{border:0;background:none;color:var(--blue);font:600 14px inherit;font-family:inherit;margin-top:8px}
@@ -122,7 +127,8 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
   <button class="btn" id="pv3">Allow phone notifications</button>
   <div class="sub" style="margin:14px 6px">Alerts are scheduled on your phone, so they arrive even when the app is closed. Open the app about once a week to refresh the calendar. For on-time alerts, set this app’s battery option to Unrestricted.</div>
   <div class="sub" id="lu" style="text-align:center;margin-top:4px"></div>
-  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.2</div>
+  <div class="sub" id="lb" style="text-align:center;margin-top:2px"></div>
+  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.2.1</div>
 </div>
 
 <div class="tab"><button class="on" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendar</button><span class="dv"></span><button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alerts</button></div>
@@ -131,7 +137,9 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
 var EV=[],DAY=0;
 function view(){
   var M={High:3,Medium:2,Low:1,Holiday:0};
-  EV=ALL.map(function(e){return{ts:Date.parse(e.date),c:e.country,n:e.title,i:M[e.impact]||0,f:e.forecast||""}}).filter(function(e){return e.ts}).sort(function(a,b){return a.ts-b.ts});
+  calcAct();
+  EV=ALL.map(function(e){var t=Date.parse(e.date),a=ACT[t+"|"+e.country+"|"+e.title],mp=e.country==="USD"&&MAP[e.title];
+    return{ts:t,c:e.country,n:e.title,i:M[e.impact]||0,f:e.forecast||"",pv:e.previous||"",a:a?a.act:"",rv:a?(a.rev||""):"",cl:a?clr(e.forecast,a.act,mp):""}}).filter(function(e){return e.ts}).sort(function(a,b){return a.ts-b.ts});
   render()
 }
 var ALL=[],FEED="https://nfs.faireconomy.media/ff_calendar_thisweek.json";
@@ -160,7 +168,87 @@ var $=function(i){return document.getElementById(i)};
 var CURS=["ALL","USD","EUR","GBP","JPY","AUD","NZD","CAD","CHF"];
 function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
 function pad(n){return(n<10?"0":"")+n}
-var NX=null;
+var NX=null,lastUp=-1,OPEN={};
+var BLS_KEY="__BLS_KEY__",BLS={},BLSt=0,ACT={},blsBusy=false,HX=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+var MAP={"CPI m/m":{s:"CUSR0000SA0",k:"mm"},"Core CPI m/m":{s:"CUSR0000SA0L1E",k:"mm"},"CPI y/y":{s:"CUUR0000SA0",k:"yy"},"Core CPI y/y":{s:"CUUR0000SA0L1E",k:"yy"},
+  "Average Hourly Earnings m/m":{s:"CES0500000003",k:"mm"},"Non-Farm Employment Change":{s:"CES0000000001",k:"diff"},"Unemployment Rate":{s:"LNS14000000",k:"lvl",low:true}};
+var BEA_KEY="__BEA_KEY__",BEA={},BEAt=0,beaBusy=false;
+var BMAP={"Advance GDP q/q":"gdp","Prelim GDP q/q":"gdp","Final GDP q/q":"gdp","Core PCE Price Index m/m":"core"};
+function beaOn(){return BEA_KEY&&BEA_KEY.indexOf("__")!==0}
+function shift(k,n){var y=+k.slice(0,4),m=+k.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+"-"+pad(m+1)}
+function fm1(x){var t=(Math.round(x*10)/10).toFixed(1);return t==="-0.0"?"0.0":t}
+function calc(mp,S,ref){
+  function at(k){var v=S.v[k];return typeof v==="number"?v:null}
+  function one(k){var a=at(k);if(a===null)return null;
+    if(mp.k==="lvl")return fm1(a)+"%";
+    if(mp.k==="diff"){var d=at(shift(k,-1));return d===null?null:Math.round(a-d)+"K"}
+    var b=at(shift(k,mp.k==="yy"?-12:-1));return(b===null||!b)?null:fm1((a/b-1)*100)+"%"}
+  var a=one(ref);return a===null?null:{act:a,rev:one(shift(ref,-1))}
+}
+function calcAct(){
+  ACT={};var now=Date.now();
+  ALL.forEach(function(e){if(e.country!=="USD")return;var t=Date.parse(e.date);if(!t||t>now)return;var key=t+"|"+e.country+"|"+e.title,mp=MAP[e.title],ds=String(e.date);
+    if(mp){var S=BLS[mp.s];if(!S||!S.latest)return;var ref=shift(ds.slice(0,7),-1);if(ref!==S.latest)return;var r=calc(mp,S,ref);if(r)ACT[key]=r;return}
+    var bk=BMAP[e.title],B=bk&&BEA[bk];if(!B||!B.latest)return;
+    if(bk==="gdp"){var y=+ds.slice(0,4),q=Math.floor((+ds.slice(5,7)-1)/3),rq=q>0?y+"Q"+q:(y-1)+"Q4";
+      if(B.latest!==rq||typeof B.v[rq]!=="number")return;
+      if(ALL.some(function(x){var u=Date.parse(x.date);return x.country==="USD"&&BMAP[x.title]==="gdp"&&u>t&&u<=now}))return;
+      ACT[key]={act:fm1(B.v[rq])+"%",rev:""}}
+    else{var rm=shift(ds.slice(0,7),-1);if(B.latest!==rm||typeof B.v[rm]!=="number")return;
+      var pv=B.v[shift(rm,-1)];ACT[key]={act:fm1(B.v[rm])+"%",rev:typeof pv==="number"?fm1(pv)+"%":""}}
+  })
+}
+function num(x){var m=String(x||"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null}
+function clr(f,a,mp){var x=num(a),y=num(f);if(x===null||y===null||x===y)return"";var up=x>y;if(mp&&mp.low)up=!up;return up?"g":"x"}
+function loadBls(){
+  if(!BLS_KEY||BLS_KEY.indexOf("__")===0||!HX||!HX.post)return Promise.resolve();
+  BLSt=Date.now();var y=new Date().getFullYear(),ids=[];for(var k in MAP)if(ids.indexOf(MAP[k].s)<0)ids.push(MAP[k].s);
+  return HX.post({url:"https://api.bls.gov/publicAPI/v2/timeseries/data/",headers:{"Content-Type":"application/json"},data:{seriesid:ids,startyear:String(y-2),endyear:String(y),registrationkey:BLS_KEY}}).then(function(r){
+    var j=typeof r.data==="string"?JSON.parse(r.data):r.data;if(!j||j.status!=="REQUEST_SUCCEEDED")throw 0;
+    var out={};j.Results.series.forEach(function(sr){var o={v:{},latest:""};sr.data.forEach(function(d){var n=parseFloat(d.value);
+      if(isFinite(n)&&/^M(0[1-9]|1[0-2])$/.test(d.period)){var key=d.year+"-"+d.period.slice(1);o.v[key]=n;if(key>o.latest)o.latest=key}});out[sr.seriesID]=o});
+    BLS=out;try{localStorage.setItem("nrBls",JSON.stringify({t:BLSt,b:BLS}))}catch(e){}
+    bstamp();view()})
+}
+var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function bstamp(){var el=$("lb");if(!el)return;var o1=BLS_KEY&&BLS_KEY.indexOf("__")!==0,o2=beaOn();
+  if(!o1&&!o2){el.textContent="US actuals: not set up";return}
+  var p=BLS["CES0000000001"],c=BEA.core&&BEA.core.latest,a=[];
+  if(o1)a.push(p&&p.latest?"BLS "+MN[+p.latest.slice(5,7)-1]+" "+p.latest.slice(0,4):"BLS waiting");
+  if(o2)a.push(c?"BEA "+MN[+c.slice(5,7)-1]+" "+c.slice(0,4):"BEA waiting");
+  el.textContent="US actuals: "+a.join(" · ")}
+function loadBea(){
+  if(!beaOn()||!HX||!HX.get)return Promise.resolve();
+  BEAt=Date.now();var d=new Date(),y=d.getFullYear(),yrs=d.getMonth()<2?(y-1)+","+y:String(y),
+    base="https://apps.bea.gov/api/data/?UserID="+BEA_KEY+"&method=GetData&DataSetName=NIPA&ResultFormat=JSON";
+  function get(tb,fq,yr){return HX.get({url:base+"&TableName="+tb+"&Frequency="+fq+"&Year="+yr}).then(function(r){
+    var j=typeof r.data==="string"?JSON.parse(r.data):r.data,rs=j&&j.BEAAPI&&j.BEAAPI.Results;if(!rs||!rs.Data)throw 0;return rs.Data})}
+  return Promise.all([get("T10101","Q",(y-1)+","+y),get("T20807","M",yrs)]).then(function(a){
+    var o={gdp:{v:{},latest:""},core:{v:{},latest:""}};
+    a[0].forEach(function(r){var n=parseFloat(r.DataValue);if(r.SeriesCode!=="A191RL"||!isFinite(n)||!/^\d{4}Q[1-4]$/.test(r.TimePeriod))return;o.gdp.v[r.TimePeriod]=n;if(r.TimePeriod>o.gdp.latest)o.gdp.latest=r.TimePeriod});
+    a[1].forEach(function(r){var ds=String(r.LineDescription).replace(/^personal consumption expenditures \(PCE\) /i,"PCE ").trim();
+      if(!/^PCE excluding food and energy$/i.test(ds))return;var m=/^(\d{4})M(\d\d)$/.exec(r.TimePeriod),n=parseFloat(r.DataValue);if(!m||!isFinite(n))return;
+      var k=m[1]+"-"+m[2];o.core.v[k]=n;if(k>o.core.latest)o.core.latest=k});
+    BEA=o;try{localStorage.setItem("nrBea",JSON.stringify({t:BEAt,b:BEA}))}catch(e){}bstamp();view()})
+}
+function maybeBea(){
+  if(!beaOn()||!HX||document.hidden||beaBusy)return;
+  var now=Date.now(),win=false,any=false;
+  ALL.forEach(function(e){if(e.country!=="USD"||!BMAP[e.title])return;var t=Date.parse(e.date);if(!t||t>now)return;any=true;if(now-t<900000&&!ACT[t+"|"+e.country+"|"+e.title])win=true});
+  if(any&&Date.now()-BEAt>(win?45000:600000)){beaBusy=true;loadBea().then(function(){beaBusy=false},function(){beaBusy=false})}
+}
+function maybeBls(){
+  if(!BLS_KEY||BLS_KEY.indexOf("__")===0||!HX||document.hidden||blsBusy)return;
+  var now=Date.now(),win=false,any=false;
+  ALL.forEach(function(e){if(e.country!=="USD"||!MAP[e.title])return;var t=Date.parse(e.date);if(!t||t>now)return;any=true;if(now-t<900000&&!ACT[t+"|"+e.country+"|"+e.title])win=true});
+  if(any&&Date.now()-BLSt>(win?45000:600000)){blsBusy=true;loadBls().then(function(){blsBusy=false},function(){blsBusy=false})}
+}
+function detH(p,r){return'<div class="det"><span>Previous <b>'+esc(p)+'</b></span>'+(r&&r!==p?'<span>Revised <b>'+esc(r)+'</b></span>':'')+'</div>'}
+function rowH(e){
+  var now=Date.now(),key=e.ts+"|"+e.n,hp=!!e.pv,open=hp&&OPEN[key];
+  var v=(e.a?'<span class="a '+e.cl+'">Act '+esc(e.a)+'</span>'+(e.f?'<br>':''):'')+(e.f?'Fcst <b>'+esc(e.f)+'</b>':(e.a?'':'—'));
+  return'<div class="r'+(e.ts<now?" past":"")+(e.a?" ha":"")+(open?" open":"")+'" data-k="'+esc(key)+'"'+(hp?' data-p="'+esc(e.pv)+'"'+(e.rv?' data-r="'+esc(e.rv)+'"':''):'')+'><span class="t">'+fm(e.ts)+'</span><span class="c">'+esc(e.c)+'</span><i class="d '+CLS[e.i]+'"></i><span>'+esc(e.n)+'</span><span class="fc">'+v+'</span></div>'+(open?detH(e.pv,e.rv):"")
+}
 var IC={clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'};
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function render(){
@@ -176,8 +264,9 @@ function render(){
     if(all.length)dayHad=true;
     if(!rows.length)continue;
     var rel=DAY===1?"Tomorrow – ":(DAY===0||(DAY===7&&k===0))?"Today – ":(DAY===7&&k===1)?"Tomorrow – ":"";
-    out+='<div class="gh">'+IC.clock+rel+d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})+'</div>'+rows.map(function(e){
-      return'<div class="r'+(e.ts<now?" past":"")+'" data-k="'+e.ts+'|'+esc(e.n)+'"><span class="t">'+fm(e.ts)+'</span><span class="c">'+esc(e.c)+'</span><i class="d '+CLS[e.i]+'"></i><span>'+esc(e.n)+'</span><span class="fc">'+(e.f?'Fcst <b>'+esc(e.f)+'</b>':'—')+'</span></div>'}).join("");
+    var up=rows,past=[];
+    if((DAY===0||DAY===7)&&k===0){up=rows.filter(function(e){return e.ts>=now});past=rows.filter(function(e){return e.ts<now}).reverse()}
+    out+='<div class="gh">'+IC.clock+rel+d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})+'</div>'+up.map(rowH).join("")+(past.length?'<div class="sec">Earlier today</div>'+past.map(rowH).join(""):"");
   }
   if(!out){var w=DAY===7?"this week":DAY===1?"tomorrow":"today",msg;
     if(!ALL.length)msg="No calendar data yet. It will retry automatically.";
@@ -189,6 +278,8 @@ function render(){
 }
 function tick(){
   var now=Date.now(),nx=null;
+  var u=EV.filter(function(e){return e.ts>now&&new Date(e.ts).toDateString()===new Date().toDateString()}).length;
+  if(u!==lastUp){var f0=lastUp===-1;lastUp=u;if(!f0){render();return}}
   ALL.forEach(function(e){if(e.impact!=="High"||(S.cur!=="ALL"&&e.country!==S.cur))return;var t=Date.parse(e.date);if(t>now&&(!nx||t<nx.t))nx={t:t,c:e.country,n:e.title}});
   NX=nx;
   if(nx){var q=Math.round((nx.t-now)/1000),h=Math.floor(q/3600),m=Math.floor(q%3600/60),sc=q%60,cd=(h?h+":":"")+pad(m)+":"+pad(sc),d=new Date(nx.t);
@@ -226,7 +317,13 @@ $("next").onclick=function(){
   var key=NX.t+"|"+NX.n,rows=document.querySelectorAll("#list .r");
   for(var i=0;i<rows.length;i++){if(rows[i].dataset.k===key){var el=rows[i];el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("hl");setTimeout(function(){el.classList.remove("hl")},2200);break}}
 };
-$("list").onclick=function(e){if(e.target.id==="showall"){S.imp=0;save();render()}};
+$("list").onclick=function(e){
+  if(e.target.id==="showall"){S.imp=0;save();render();return}
+  var r=e.target.closest&&e.target.closest(".r");if(!r||!r.dataset.p)return;
+  var k=r.dataset.k,nx=r.nextElementSibling;
+  if(nx&&nx.classList.contains("det")){nx.remove();r.classList.remove("open");delete OPEN[k];return}
+  r.classList.add("open");OPEN[k]=1;r.insertAdjacentHTML("afterend",detH(r.dataset.p,r.dataset.r))
+};
 $("curSel").innerHTML=CURS.map(function(c){return"<option value='"+c+"'>"+(c==="ALL"?"All currencies":c)+"</option>"}).join("");
 function sync(){$("dOn").checked=S.dOn;$("dTime").value=S.dTime;$("dFor").value=S.dFor;$("lOn").checked=S.lOn;$("lead").value=S.lead;$("curSel").value=S.cur;$("shImp").checked=!!S.showImp;$("curTxt").textContent=S.cur==="ALL"?"All currencies":S.cur+" only"}
 [["dOn","dOn","c"],["dTime","dTime"],["dFor","dFor"],["lOn","lOn","c"],["lead","lead","n"],["curSel","cur"]].forEach(function(a){
@@ -265,7 +362,10 @@ $("pv1").onclick=function(){test("digest")};$("pv2").onclick=function(){test("le
 $("day").onclick=function(e){if(e.target.dataset.d!==undefined){DAY=+e.target.dataset.d;document.querySelectorAll("#day button").forEach(function(b){b.classList.toggle("on",b===e.target)});load()}};
 try{var c=JSON.parse(localStorage.getItem("nrEv")||"null");if(c){ALL=c.e;LASTOK=c.t||0}}catch(e){}
 $("st").onclick=refresh;
-sync();render();view();stamp();refresh();
+try{var cb=JSON.parse(localStorage.getItem("nrBls")||"null");if(cb){BLS=cb.b||{};BLSt=cb.t||0}}catch(e){}
+try{var cz=JSON.parse(localStorage.getItem("nrBea")||"null");if(cz){BEA=cz.b||{};BEAt=cz.t||0}}catch(e){}
+sync();render();view();stamp();bstamp();refresh();
+setInterval(maybeBls,15000);setTimeout(maybeBls,2500);setInterval(maybeBea,15000);setTimeout(maybeBea,3500);
 </script>
 </body>
 </html>
