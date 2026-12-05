@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
 env:
-  APP_VERSION: "1.2"
-  VERSION_CODE: "4"
+  APP_VERSION: "1.2.1"
+  VERSION_CODE: "5"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,16 +20,21 @@ jobs:
           java-version: 17
       - run: npm install
       - name: Create Android project
+        env:
+          BLS_KEY: ${{ secrets.BLS_KEY }}
+          BEA_KEY: ${{ secrets.BEA_KEY }}
         run: |
           mkdir -p www assets
           cp index.html www/index.html
+          sed -i "s|__BLS_KEY__|${BLS_KEY}|g" www/index.html
+          sed -i "s|__BEA_KEY__|${BEA_KEY}|g" www/index.html
           cp icon-only.png assets/icon-only.png
           npx cap add android
       - name: Name, permissions, version, signing
         run: |
           S=android/app/src/main/res/values/strings.xml
-          sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">FX RED ALERT</string>|' $S
-          sed -i 's|<string name="title_activity_main">[^<]*</string>|<string name="title_activity_main">FX RED ALERT</string>|' $S
+          sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">FX Red Alert</string>|' $S
+          sed -i 's|<string name="title_activity_main">[^<]*</string>|<string name="title_activity_main">FX Red Alert</string>|' $S
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|</manifest>|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/><uses-permission android:name="android.permission.USE_EXACT_ALARM"/><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/></manifest>|' $M
           python3 - <<'PY'
