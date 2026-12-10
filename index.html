@@ -54,7 +54,9 @@ h1{font-size:42px;margin:8px 0 0;letter-spacing:-1px;line-height:1.08}
 .fc .a{font-size:12.5px;font-weight:600;color:var(--tx)}.fc .a.g{color:#34c759}.fc .a.x{color:#ff453a}
 .r.past.ha{opacity:.85}
 .r.open{border-bottom:0}
-.det{display:flex;gap:18px;font-size:12px;color:var(--tx2);padding:0 0 11px 115px;border-bottom:.5px solid var(--line)}.det b{font-weight:600;color:var(--tx)}
+.det{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--tx2);padding:0 0 11px;border-bottom:.5px solid var(--line)}.det b{font-weight:600;color:var(--tx)}
+.hol{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:13px}
+#lb{white-space:pre-line}
 .sec{font-size:12px;color:var(--tx2);padding:13px 0 8px;border-bottom:.5px solid var(--line)}
 .r.hl{background:color-mix(in srgb,var(--hi) 20%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--hi) 20%,transparent);border-radius:4px}
 .empty{padding:28px 10px;text-align:center;color:var(--tx2)}
@@ -94,6 +96,7 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
   <h1>Calendar</h1>
   <div class="sub" id="date" style="margin:4px 0 0;font-size:18px"></div>
   <div class="st" id="st"></div>
+  <div class="hol" id="hol" hidden><i class="dot gray"></i><span id="holt"></span></div>
   <div class="card next" id="next" role="button" tabindex="0"><div class="nic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div><div class="nbody"><div class="nl" id="nl">Next high impact</div><div class="nt" id="nt">Nothing left today</div><div class="ns" id="ns"></div></div><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span></div>
   <div class="seg" id="day"><button data-d="0" class="on">Today</button><button data-d="1">Tomorrow</button><button data-d="7">This week</button></div>
   <div class="seg" id="imp" hidden><button data-i="3">High</button><button data-i="2">Medium +</button><button data-i="0" class="on">All</button></div>
@@ -128,7 +131,7 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
   <div class="sub" style="margin:14px 6px">Alerts are scheduled on your phone, so they arrive even when the app is closed. Open the app about once a week to refresh the calendar. For on-time alerts, set this app’s battery option to Unrestricted.</div>
   <div class="sub" id="lu" style="text-align:center;margin-top:4px"></div>
   <div class="sub" id="lb" style="text-align:center;margin-top:2px"></div>
-  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.2.1</div>
+  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.3</div>
 </div>
 
 <div class="tab"><button class="on" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendar</button><span class="dv"></span><button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alerts</button></div>
@@ -138,8 +141,9 @@ var EV=[],DAY=0;
 function view(){
   var M={High:3,Medium:2,Low:1,Holiday:0};
   calcAct();
-  EV=ALL.map(function(e){var t=Date.parse(e.date),a=ACT[t+"|"+e.country+"|"+e.title],mp=e.country==="USD"&&MAP[e.title];
-    return{ts:t,c:e.country,n:e.title,i:M[e.impact]||0,f:e.forecast||"",pv:e.previous||"",a:a?a.act:"",rv:a?(a.rev||""):"",cl:a?clr(e.forecast,a.act,mp):""}}).filter(function(e){return e.ts}).sort(function(a,b){return a.ts-b.ts});
+  EV=ALL.map(function(e){var t=Date.parse(e.date),a=ACT[t+"|"+e.country+"|"+e.title],mp=e.country==="USD"&&MAP[e.title],
+      low=a&&a.dir!==undefined?a.dir===-1:!!(mp&&mp.low),neutral=a&&a.dir===0;
+    return{ts:t,c:e.country,n:e.title,i:M[e.impact]||0,f:e.forecast||"",pv:e.previous||"",a:a?a.act:"",rv:a?(a.rev||""):"",cl:a&&!neutral?clr(e.forecast,a.act,{low:low}):""}}).filter(function(e){return e.ts}).sort(function(a,b){return a.ts-b.ts});
   render()
 }
 var ALL=[],FEED="https://nfs.faireconomy.media/ff_calendar_thisweek.json";
@@ -172,7 +176,8 @@ var NX=null,lastUp=-1,OPEN={};
 var BLS_KEY="__BLS_KEY__",BLS={},BLSt=0,ACT={},blsBusy=false,HX=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
 var MAP={"CPI m/m":{s:"CUSR0000SA0",k:"mm"},"Core CPI m/m":{s:"CUSR0000SA0L1E",k:"mm"},"CPI y/y":{s:"CUUR0000SA0",k:"yy"},"Core CPI y/y":{s:"CUUR0000SA0L1E",k:"yy"},
   "Average Hourly Earnings m/m":{s:"CES0500000003",k:"mm"},"Non-Farm Employment Change":{s:"CES0000000001",k:"diff"},"Unemployment Rate":{s:"LNS14000000",k:"lvl",low:true}};
-var BEA_KEY="__BEA_KEY__",BEA={},BEAt=0,beaBusy=false;
+var BEA_KEY="__BEA_KEY__",BEA={},BEAt=0,beaBusy=false,BEAerr=false,BLSerr=false;
+var JB_KEY="__JB_KEY__",JB=[],JBt=0,JBst="",JBbusy=false;
 var BMAP={"Advance GDP q/q":"gdp","Prelim GDP q/q":"gdp","Final GDP q/q":"gdp","Core PCE Price Index m/m":"core"};
 function beaOn(){return BEA_KEY&&BEA_KEY.indexOf("__")!==0}
 function shift(k,n){var y=+k.slice(0,4),m=+k.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+"-"+pad(m+1)}
@@ -197,6 +202,24 @@ function calcAct(){
     else{var rm=shift(ds.slice(0,7),-1);if(B.latest!==rm||typeof B.v[rm]!=="number")return;
       var pv=B.v[shift(rm,-1)];ACT[key]={act:fm1(B.v[rm])+"%",rev:typeof pv==="number"?fm1(pv)+"%":""}}
   })
+  jbMerge(now)
+}
+function dirOf(n){return /unemployment (rate|claims|change)|jobless claims|claimant count/i.test(n)?-1:/\b(cpi|ppi|gdp|retail sales|employment change|non-farm|nonfarm|earnings|wage|pmi|industrial production|trade balance|building permits|housing starts|consumer confidence|consumer sentiment|business confidence|durable goods|factory orders|personal (income|spending)|ism|zew|ifo|gfk|sentiment)\b/i.test(n)?1:0}
+function sfx(x){var m=/[%KMBT]+$/i.exec(String(x||"").trim());return m?m[0]:""}
+function dec(x){var m=/\.(\d+)/.exec(String(x));return m?m[1].length:0}
+function jbMerge(now){
+  if(!JB.length)return;var lo=now-2*864e5;
+  ALL.forEach(function(e){if(e.impact==="Holiday")return;var t=Date.parse(e.date);if(!t||t>now||t<lo)return;
+    var key=t+"|"+e.country+"|"+e.title;if(ACT[key])return;
+    var fn=num(e.forecast);if(fn===null||fn===0)return;
+    var nm=String(e.title).trim().toLowerCase(),best=null,bs=1;
+    JB.forEach(function(j){if(j.a===null||j.f===null||j.c!==e.country||j.n!==nm||Math.abs(j.d-t)>36*36e5)return;
+      var sc=[1,1e3,1e6,1e9,1e-3,1e-6].filter(function(k){return Math.abs(j.f-fn*k)<=1e-9+1e-6*Math.abs(j.f)})[0];
+      if(sc===undefined)return;
+      if(!best||Math.abs(j.d-t)<Math.abs(best.d-t)){best=j;bs=sc}});
+    if(!best)return;
+    var v=best.a/bs,d=Math.max(dec(e.forecast),dec(e.previous),Math.min(3,dec(String(Math.round(v*1000)/1000)))),tx=v.toFixed(d).replace(/^-(0(\.0+)?)$/,"$1");
+    ACT[key]={act:tx+sfx(e.forecast),rev:"",dir:dirOf(e.title)}})
 }
 function num(x){var m=String(x||"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null}
 function clr(f,a,mp){var x=num(a),y=num(f);if(x===null||y===null||x===y)return"";var up=x>y;if(mp&&mp.low)up=!up;return up?"g":"x"}
@@ -211,12 +234,15 @@ function loadBls(){
     bstamp();view()})
 }
 var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-function bstamp(){var el=$("lb");if(!el)return;var o1=BLS_KEY&&BLS_KEY.indexOf("__")!==0,o2=beaOn();
-  if(!o1&&!o2){el.textContent="US actuals: not set up";return}
-  var p=BLS["CES0000000001"],c=BEA.core&&BEA.core.latest,a=[];
-  if(o1)a.push(p&&p.latest?"BLS "+MN[+p.latest.slice(5,7)-1]+" "+p.latest.slice(0,4):"BLS waiting");
-  if(o2)a.push(c?"BEA "+MN[+c.slice(5,7)-1]+" "+c.slice(0,4):"BEA waiting");
-  el.textContent="US actuals: "+a.join(" · ")}
+function bstamp(){var el=$("lb");if(!el)return;var o1=BLS_KEY&&BLS_KEY.indexOf("__")!==0,o2=beaOn(),o3=jbOn();
+  if(!o1&&!o2&&!o3){el.textContent="Actuals: not set up";return}
+  var us=[],t=[];
+  if(o1){var p=BLS["CES0000000001"];us.push(p&&p.latest?"BLS "+MN[+p.latest.slice(5,7)-1]+" "+p.latest.slice(0,4):BLSerr?"BLS unavailable":"BLS waiting")}
+  if(o2){if(!BEA.gdp)us.push(BEAerr?"BEA unavailable":"BEA waiting");else{var g=BEA.gdp.latest,c=BEA.core&&BEA.core.latest;
+    us.push(g?"GDP "+g.slice(4)+" "+g.slice(0,4):"GDP not found");us.push(c?"PCE "+MN[+c.slice(5,7)-1]+" "+c.slice(0,4):"PCE not found")}}
+  if(us.length)t.push("US actuals: "+us.join(" · "));
+  if(o3)t.push("All pairs: "+(JBst==="ok"&&JBt?"JBlanked updated "+fm(JBt):JBst==="limit"?"JBlanked rate-limited":JBst==="err"?"JBlanked unavailable":"JBlanked ready"));
+  el.textContent=t.join("\n")}
 function loadBea(){
   if(!beaOn()||!HX||!HX.get)return Promise.resolve();
   BEAt=Date.now();var d=new Date(),y=d.getFullYear(),yrs=d.getMonth()<2?(y-1)+","+y:String(y),
@@ -235,13 +261,37 @@ function maybeBea(){
   if(!beaOn()||!HX||document.hidden||beaBusy)return;
   var now=Date.now(),win=false,any=false;
   ALL.forEach(function(e){if(e.country!=="USD"||!BMAP[e.title])return;var t=Date.parse(e.date);if(!t||t>now)return;any=true;if(now-t<900000&&!ACT[t+"|"+e.country+"|"+e.title])win=true});
-  if(any&&Date.now()-BEAt>(win?45000:600000)){beaBusy=true;loadBea().then(function(){beaBusy=false},function(){beaBusy=false})}
+  if(now-BEAt>(win?45000:any?600000:21600000)){beaBusy=true;loadBea().then(function(){beaBusy=false;BEAerr=false;bstamp()},function(){beaBusy=false;BEAerr=true;bstamp()})}
+}
+function jbOn(){return JB_KEY&&JB_KEY.indexOf("__")!==0}
+function jbDate(x){var m=/^(\d{4})[.\-\/](\d\d)[.\-\/](\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(String(x));return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)):NaN}
+function loadJb(){
+  if(!jbOn()||!HX||!HX.get)return Promise.resolve();
+  JBt=Date.now();try{localStorage.setItem("nrJbt",String(JBt))}catch(e){}
+  var a=new Date(Date.now()-864e5),b=new Date(Date.now()+864e5),f=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+  return HX.get({url:"https://www.jblanked.com/news/api/forex-factory/calendar/range/?from="+f(a)+"&to="+f(b),headers:{"Authorization":"Api-Key "+JB_KEY,"Accept":"application/json"}}).then(function(r){
+    if(r.status===429){JBst="limit";throw 0}
+    if(r.status!==200){JBst="err";throw 0}
+    var j=typeof r.data==="string"?JSON.parse(r.data):r.data,l=Array.isArray(j)?j:null;
+    if(!l&&j&&typeof j==="object")for(var k in j)if(Array.isArray(j[k])){l=j[k];break}
+    if(!l){JBst="err";throw 0}
+    var out=[];l.forEach(function(x){var d=jbDate(x.Date),ac=(x.Actual===null||x.Actual===""||x.Actual===undefined)?NaN:parseFloat(x.Actual),fo=parseFloat(x.Forecast);
+      if(!x.Name||!x.Currency||!isFinite(d))return;out.push({n:String(x.Name).trim().toLowerCase(),c:String(x.Currency).toUpperCase(),d:d,f:isFinite(fo)?fo:null,a:isFinite(ac)?ac:null})});
+    JB=out;JBst="ok";try{localStorage.setItem("nrJb",JSON.stringify({t:JBt,e:JB}))}catch(e){}bstamp();view()})
+}
+function maybeJb(){
+  if(!jbOn()||!HX||document.hidden||JBbusy)return;
+  var now=Date.now(),t0=new Date();t0.setHours(0,0,0,0);var fresh=false,old=false;
+  ALL.forEach(function(e){if(e.impact==="Holiday")return;var t=Date.parse(e.date);if(!t||t>now||t<t0.getTime())return;
+    if(ACT[t+"|"+e.country+"|"+e.title]||num(e.forecast)===null)return;if(now-t<1200000)fresh=true;else old=true});
+  var gap=fresh?312000:(old?1800000:0);if(!gap)return;if(JBst==="limit")gap=Math.max(gap,600000);
+  if(now-JBt>gap){JBbusy=true;loadJb().then(function(){JBbusy=false},function(){JBbusy=false;if(!JBst)JBst="err";bstamp()})}
 }
 function maybeBls(){
   if(!BLS_KEY||BLS_KEY.indexOf("__")===0||!HX||document.hidden||blsBusy)return;
   var now=Date.now(),win=false,any=false;
   ALL.forEach(function(e){if(e.country!=="USD"||!MAP[e.title])return;var t=Date.parse(e.date);if(!t||t>now)return;any=true;if(now-t<900000&&!ACT[t+"|"+e.country+"|"+e.title])win=true});
-  if(any&&Date.now()-BLSt>(win?45000:600000)){blsBusy=true;loadBls().then(function(){blsBusy=false},function(){blsBusy=false})}
+  if(any&&Date.now()-BLSt>(win?45000:600000)){blsBusy=true;loadBls().then(function(){blsBusy=false;BLSerr=false;bstamp()},function(){blsBusy=false;BLSerr=true;bstamp()})}
 }
 function detH(p,r){return'<div class="det"><span>Previous <b>'+esc(p)+'</b></span>'+(r&&r!==p?'<span>Revised <b>'+esc(r)+'</b></span>':'')+'</div>'}
 function rowH(e){
@@ -251,6 +301,10 @@ function rowH(e){
 }
 var IC={clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'};
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function holCurs(d){var k=ymd(d),cs=[];ALL.forEach(function(e){if(e.impact!=="Holiday"||String(e.date).slice(0,10)!==k)return;if(S.cur!=="ALL"&&e.country!==S.cur)return;if(cs.indexOf(e.country)<0)cs.push(e.country)});return cs}
+function holBanner(){var el=$("hol");if(!el)return;var cs=holCurs(new Date());el.hidden=!cs.length;if(cs.length)$("holt").textContent=cs.join(", ")+" holiday today: expect thinner liquidity"}
+function holLine(d){var cs=holCurs(d);return cs.length?cs.join(", ")+" holiday: expect thinner liquidity":""}
 function render(){
   $("chips").innerHTML=CURS.map(function(c){return'<button class="chip'+(S.cur===c?" on":"")+'" data-c="'+c+'">'+(c==="ALL"?"All":c)+'</button>'}).join("");
   $("imp").hidden=!S.showImp;
@@ -274,6 +328,7 @@ function render(){
     else msg="No events "+w+".";
     out='<div class="empty">'+msg+'</div>'}
   $("list").innerHTML=out;
+  holBanner();
   tick()
 }
 function tick(){
@@ -341,9 +396,9 @@ function schedule(){
       list.push({id:1000+list.length,title:e.c+" "+e.n+(g.length>1?" +"+(g.length-1)+" more":""),body:"High impact at "+fm(e.ts)+" (in "+S.lead+" min). Consider closing or protecting open trades.",schedule:{at:new Date(at),allowWhileIdle:true}})})}
     if(S.dOn){var hm=S.dTime.split(":"),w=S.dFor==="tomorrow"?"tomorrow":"today";for(var k=0;k<7;k++){var at=new Date();at.setDate(at.getDate()+k);at.setHours(+hm[0],+hm[1],0,0);if(at.getTime()<=now)continue;
       var t=new Date(at);t.setDate(t.getDate()+(w==="tomorrow"?1:0));var ds=t.toDateString();
-      var day=ev.filter(function(e){return new Date(e.ts).toDateString()===ds&&e.i!=="Holiday"}),h=day.filter(isHi),rest=day.length-h.length;
+      var day=ev.filter(function(e){return new Date(e.ts).toDateString()===ds&&e.i!=="Holiday"}),h=day.filter(isHi),rest=day.length-h.length,hl=holLine(t);
       list.push({id:100+k,title:day.length?h.length+" high-impact event"+(h.length===1?"":"s")+" "+w:"Daily summary",
-        body:day.length?(h.length?h.slice(0,4).map(function(e){return fm(e.ts)+" "+e.c+" "+e.n}).join("\n")+(h.length>4?"\n+"+(h.length-4)+" more":""):"No high-impact news.")+(rest?"\n"+rest+" smaller events: check the app.":""):"Open the app to see the news for "+w+".",
+        body:(hl?hl+"\n":"")+(day.length?(h.length?h.slice(0,4).map(function(e){return fm(e.ts)+" "+e.c+" "+e.n}).join("\n")+(h.length>4?"\n+"+(h.length-4)+" more":""):"No high-impact news.")+(rest?"\n"+rest+" smaller events: check the app.":""):"Open the app to see the news for "+w+"."),
         schedule:{at:at,allowWhileIdle:true}})}}
     var rem=new Date();rem.setDate(rem.getDate()+6);rem.setHours(10,0,0,0);
     list.push({id:99,title:"Time to refresh",body:"Open FX RED ALERT so your alerts stay up to date.",schedule:{at:rem,allowWhileIdle:true}});
@@ -364,8 +419,9 @@ try{var c=JSON.parse(localStorage.getItem("nrEv")||"null");if(c){ALL=c.e;LASTOK=
 $("st").onclick=refresh;
 try{var cb=JSON.parse(localStorage.getItem("nrBls")||"null");if(cb){BLS=cb.b||{};BLSt=cb.t||0}}catch(e){}
 try{var cz=JSON.parse(localStorage.getItem("nrBea")||"null");if(cz){BEA=cz.b||{};BEAt=cz.t||0}}catch(e){}
+try{var cj=JSON.parse(localStorage.getItem("nrJb")||"null");if(cj){JB=cj.e||[];JBst="ok"}JBt=+localStorage.getItem("nrJbt")||0}catch(e){}
 sync();render();view();stamp();bstamp();refresh();
-setInterval(maybeBls,15000);setTimeout(maybeBls,2500);setInterval(maybeBea,15000);setTimeout(maybeBea,3500);
+setInterval(maybeBls,15000);setTimeout(maybeBls,2500);setInterval(maybeBea,15000);setTimeout(maybeBea,3500);setInterval(maybeJb,20000);setTimeout(maybeJb,4500);
 </script>
 </body>
 </html>
