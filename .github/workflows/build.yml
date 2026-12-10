@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
 env:
-  APP_VERSION: "1.2.1"
-  VERSION_CODE: "5"
+  APP_VERSION: "1.3"
+  VERSION_CODE: "6"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,11 +23,17 @@ jobs:
         env:
           BLS_KEY: ${{ secrets.BLS_KEY }}
           BEA_KEY: ${{ secrets.BEA_KEY }}
+          JB_KEY: ${{ secrets.JBLANKED_KEY }}
         run: |
           mkdir -p www assets
           cp index.html www/index.html
-          sed -i "s|__BLS_KEY__|${BLS_KEY}|g" www/index.html
-          sed -i "s|__BEA_KEY__|${BEA_KEY}|g" www/index.html
+          python3 - <<'PY'
+          import os,json
+          p='www/index.html';s=open(p,encoding='utf-8').read()
+          for k in ('BLS_KEY','BEA_KEY','JB_KEY'):
+              s=s.replace('__%s__'%k,json.dumps(os.environ.get(k,''))[1:-1])
+          open(p,'w',encoding='utf-8').write(s)
+          PY
           cp icon-only.png assets/icon-only.png
           npx cap add android
       - name: Name, permissions, version, signing
