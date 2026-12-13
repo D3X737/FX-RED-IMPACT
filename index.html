@@ -39,6 +39,8 @@ h1{font-size:42px;margin:8px 0 0;letter-spacing:-1px;line-height:1.08}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:0;background:var(--chip);color:var(--tx);padding:7px 14px;border-radius:20px;font:600 14px inherit;font-family:inherit}
 .chip.on{background:var(--blue);color:#fff}
+.vd{width:1px;align-self:stretch;background:var(--line);margin:3px 0;flex:none}
+.mk{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:9px 12px;font-size:12px;color:var(--tx2);margin:0 0 12px}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--tx2);margin:2px 6px 12px;flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:6px}
 .list{padding:0 14px}
@@ -101,6 +103,7 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
   <div class="seg" id="day"><button data-d="0" class="on">Today</button><button data-d="1">Tomorrow</button><button data-d="7">This week</button></div>
   <div class="seg" id="imp" hidden><button data-i="3">High</button><button data-i="2">Medium +</button><button data-i="0" class="on">All</button></div>
   <div class="chips" id="chips"></div>
+  <div class="mk" id="mk" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span id="mkt"></span></div>
   <div class="legend"><span><i class="dot hi"></i>High</span><span><i class="dot med"></i>Medium</span><span><i class="dot low"></i>Low</span><span><i class="dot gray"></i>Holiday</span></div>
   <div class="card list" id="list"></div>
 </div>
@@ -131,7 +134,7 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
   <div class="sub" style="margin:14px 6px">Alerts are scheduled on your phone, so they arrive even when the app is closed. Open the app about once a week to refresh the calendar. For on-time alerts, set this app’s battery option to Unrestricted.</div>
   <div class="sub" id="lu" style="text-align:center;margin-top:4px"></div>
   <div class="sub" id="lb" style="text-align:center;margin-top:2px"></div>
-  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.3</div>
+  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.4</div>
 </div>
 
 <div class="tab"><button class="on" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendar</button><span class="dv"></span><button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alerts</button></div>
@@ -169,7 +172,15 @@ var S={imp:0,showImp:false,cur:"ALL",dOn:true,dTime:"19:00",dFor:"tomorrow",lOn:
 try{var sv=JSON.parse(localStorage.getItem("nr")||"null");if(sv)for(var k in sv)S[k]=sv[k]}catch(e){}
 function save(){try{localStorage.setItem("nr",JSON.stringify(S))}catch(e){}if(typeof pushPrefs==="function")pushPrefs()}
 var $=function(i){return document.getElementById(i)};
-var CURS=["ALL","USD","EUR","GBP","JPY","AUD","NZD","CAD","CHF"];
+var CBK=/rate (statement|decision)|monetary policy|press conference|speaks|minutes|policy rate|cash rate|interest rate|\bfomc\b|\becb\b|\bboe\b|\bboj\b|\brba\b|\brbnz\b|\bsnb\b|\bboc\b/i,
+    OILT=/crude|\boil\b|gasoline|distillate|cushing|refinery|\beia\b|\bapi\b|rig count/i;
+function curOk(c,t){var k=S.cur;if(k==="ALL")return true;t=String(t||"");
+  if(k==="XAU")return c==="USD"||CBK.test(t);
+  if(k==="OIL")return c==="CAD"||/opec/i.test(t)||(c==="USD"&&OILT.test(t));
+  return c===k}
+function curLab(c){return c==="ALL"?"All":c==="XAU"?"Gold":c==="OIL"?"Oil":c}
+var MKI={XAU:"Gold: US releases and central bank decisions",OIL:"Oil: US crude stocks, Canadian data, OPEC"};
+var CURS=["ALL","USD","EUR","GBP","JPY","AUD","NZD","CAD","CHF","CNY","XAU","OIL"];
 function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
 function pad(n){return(n<10?"0":"")+n}
 var NX=null,lastUp=-1,OPEN={};
@@ -177,7 +188,8 @@ var BLS_KEY="__BLS_KEY__",BLS={},BLSt=0,ACT={},blsBusy=false,HX=window.Capacitor
 var MAP={"CPI m/m":{s:"CUSR0000SA0",k:"mm"},"Core CPI m/m":{s:"CUSR0000SA0L1E",k:"mm"},"CPI y/y":{s:"CUUR0000SA0",k:"yy"},"Core CPI y/y":{s:"CUUR0000SA0L1E",k:"yy"},
   "Average Hourly Earnings m/m":{s:"CES0500000003",k:"mm"},"Non-Farm Employment Change":{s:"CES0000000001",k:"diff"},"Unemployment Rate":{s:"LNS14000000",k:"lvl",low:true}};
 var BEA_KEY="__BEA_KEY__",BEA={},BEAt=0,beaBusy=false,BEAerr=false,BLSerr=false;
-var JB_KEY="__JB_KEY__",JB=[],JBt=0,JBst="",JBbusy=false;
+var JB_KEY="__JB_KEY__",JB=[],JBt=0,JBst="",JBbusy=false,JBmsg="",JBm=0;
+JB_KEY=String(JB_KEY).trim();
 var BMAP={"Advance GDP q/q":"gdp","Prelim GDP q/q":"gdp","Final GDP q/q":"gdp","Core PCE Price Index m/m":"core"};
 function beaOn(){return BEA_KEY&&BEA_KEY.indexOf("__")!==0}
 function shift(k,n){var y=+k.slice(0,4),m=+k.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+"-"+pad(m+1)}
@@ -208,7 +220,7 @@ function dirOf(n){return /unemployment (rate|claims|change)|jobless claims|claim
 function sfx(x){var m=/[%KMBT]+$/i.exec(String(x||"").trim());return m?m[0]:""}
 function dec(x){var m=/\.(\d+)/.exec(String(x));return m?m[1].length:0}
 function jbMerge(now){
-  if(!JB.length)return;var lo=now-2*864e5;
+  JBm=0;if(!JB.length)return;var lo=now-2*864e5;
   ALL.forEach(function(e){if(e.impact==="Holiday")return;var t=Date.parse(e.date);if(!t||t>now||t<lo)return;
     var key=t+"|"+e.country+"|"+e.title;if(ACT[key])return;
     var fn=num(e.forecast);if(fn===null||fn===0)return;
@@ -219,7 +231,7 @@ function jbMerge(now){
       if(!best||Math.abs(j.d-t)<Math.abs(best.d-t)){best=j;bs=sc}});
     if(!best)return;
     var v=best.a/bs,d=Math.max(dec(e.forecast),dec(e.previous),Math.min(3,dec(String(Math.round(v*1000)/1000)))),tx=v.toFixed(d).replace(/^-(0(\.0+)?)$/,"$1");
-    ACT[key]={act:tx+sfx(e.forecast),rev:"",dir:dirOf(e.title)}})
+    ACT[key]={act:tx+sfx(e.forecast),rev:"",dir:dirOf(e.title)};JBm++})
 }
 function num(x){var m=String(x||"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null}
 function clr(f,a,mp){var x=num(a),y=num(f);if(x===null||y===null||x===y)return"";var up=x>y;if(mp&&mp.low)up=!up;return up?"g":"x"}
@@ -241,7 +253,7 @@ function bstamp(){var el=$("lb");if(!el)return;var o1=BLS_KEY&&BLS_KEY.indexOf("
   if(o2){if(!BEA.gdp)us.push(BEAerr?"BEA unavailable":"BEA waiting");else{var g=BEA.gdp.latest,c=BEA.core&&BEA.core.latest;
     us.push(g?"GDP "+g.slice(4)+" "+g.slice(0,4):"GDP not found");us.push(c?"PCE "+MN[+c.slice(5,7)-1]+" "+c.slice(0,4):"PCE not found")}}
   if(us.length)t.push("US actuals: "+us.join(" · "));
-  if(o3)t.push("All pairs: "+(JBst==="ok"&&JBt?"JBlanked updated "+fm(JBt):JBst==="limit"?"JBlanked rate-limited":JBst==="err"?"JBlanked unavailable":"JBlanked ready"));
+  if(o3)t.push("All pairs: "+(JBst==="ok"&&JBt?"JBlanked updated "+fm(JBt)+" · "+JBmsg+" · "+JBm+" matched":JBst==="load"?"JBlanked checking…":JBst==="limit"?"JBlanked rate-limited, retrying":JBst==="err"?"JBlanked unavailable ("+(JBmsg||"no details")+")":"JBlanked ready (tap here to check now)"));
   el.textContent=t.join("\n")}
 function loadBea(){
   if(!beaOn()||!HX||!HX.get)return Promise.resolve();
@@ -267,17 +279,20 @@ function jbOn(){return JB_KEY&&JB_KEY.indexOf("__")!==0}
 function jbDate(x){var m=/^(\d{4})[.\-\/](\d\d)[.\-\/](\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(String(x));return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)):NaN}
 function loadJb(){
   if(!jbOn()||!HX||!HX.get)return Promise.resolve();
-  JBt=Date.now();try{localStorage.setItem("nrJbt",String(JBt))}catch(e){}
+  JBt=Date.now();JBst="load";JBmsg="";try{localStorage.setItem("nrJbt",String(JBt))}catch(e){}bstamp();
   var a=new Date(Date.now()-864e5),b=new Date(Date.now()+864e5),f=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
-  return HX.get({url:"https://www.jblanked.com/news/api/forex-factory/calendar/range/?from="+f(a)+"&to="+f(b),headers:{"Authorization":"Api-Key "+JB_KEY,"Accept":"application/json"}}).then(function(r){
-    if(r.status===429){JBst="limit";throw 0}
-    if(r.status!==200){JBst="err";throw 0}
-    var j=typeof r.data==="string"?JSON.parse(r.data):r.data,l=Array.isArray(j)?j:null;
+  return HX.get({url:"https://www.jblanked.com/news/api/forex-factory/calendar/range/?from="+f(a)+"&to="+f(b),headers:{"Authorization":"Api-Key "+JB_KEY,"Content-Type":"application/json","Accept":"application/json"},connectTimeout:15000,readTimeout:20000}).then(function(r){
+    var j=r.data;if(typeof j==="string"){try{j=JSON.parse(j)}catch(x){}}
+    if(r.status===429){JBst="limit";return}
+    if(r.status!==200){var em=j&&typeof j==="object"&&(j.detail||j.error||j.message);JBst="err";JBmsg="HTTP "+r.status+(em?": "+String(em).slice(0,50):"");return}
+    var l=Array.isArray(j)?j:null;
     if(!l&&j&&typeof j==="object")for(var k in j)if(Array.isArray(j[k])){l=j[k];break}
-    if(!l){JBst="err";throw 0}
+    if(!l){JBst="err";JBmsg="unexpected reply";return}
     var out=[];l.forEach(function(x){var d=jbDate(x.Date),ac=(x.Actual===null||x.Actual===""||x.Actual===undefined)?NaN:parseFloat(x.Actual),fo=parseFloat(x.Forecast);
       if(!x.Name||!x.Currency||!isFinite(d))return;out.push({n:String(x.Name).trim().toLowerCase(),c:String(x.Currency).toUpperCase(),d:d,f:isFinite(fo)?fo:null,a:isFinite(ac)?ac:null})});
-    JB=out;JBst="ok";try{localStorage.setItem("nrJb",JSON.stringify({t:JBt,e:JB}))}catch(e){}bstamp();view()})
+    JB=out;JBst="ok";JBmsg=out.length+" events";try{localStorage.setItem("nrJb",JSON.stringify({t:JBt,e:JB}))}catch(e){}view()
+  }).catch(function(e){JBst="err";JBmsg=String((e&&e.message)||e||"request failed").slice(0,60)}).then(function(){
+    try{localStorage.setItem("nrJbs",JSON.stringify({s:JBst,m:JBmsg}))}catch(x){}bstamp()})
 }
 function maybeJb(){
   if(!jbOn()||!HX||document.hidden||JBbusy)return;
@@ -285,7 +300,8 @@ function maybeJb(){
   ALL.forEach(function(e){if(e.impact==="Holiday")return;var t=Date.parse(e.date);if(!t||t>now||t<t0.getTime())return;
     if(ACT[t+"|"+e.country+"|"+e.title]||num(e.forecast)===null)return;if(now-t<1200000)fresh=true;else old=true});
   var gap=fresh?312000:(old?1800000:0);if(!gap)return;if(JBst==="limit")gap=Math.max(gap,600000);
-  if(now-JBt>gap){JBbusy=true;loadJb().then(function(){JBbusy=false},function(){JBbusy=false;if(!JBst)JBst="err";bstamp()})}
+  if(JBst==="err")gap=Math.min(gap,312000);
+  if(now-JBt>gap){JBbusy=true;loadJb().then(function(){JBbusy=false},function(){JBbusy=false})}
 }
 function maybeBls(){
   if(!BLS_KEY||BLS_KEY.indexOf("__")===0||!HX||document.hidden||blsBusy)return;
@@ -302,18 +318,19 @@ function rowH(e){
 var IC={clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'};
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
-function holCurs(d){var k=ymd(d),cs=[];ALL.forEach(function(e){if(e.impact!=="Holiday"||String(e.date).slice(0,10)!==k)return;if(S.cur!=="ALL"&&e.country!==S.cur)return;if(cs.indexOf(e.country)<0)cs.push(e.country)});return cs}
+function holCurs(d){var k=ymd(d),cs=[];ALL.forEach(function(e){if(e.impact!=="Holiday"||String(e.date).slice(0,10)!==k)return;if(!curOk(e.country,e.title))return;if(cs.indexOf(e.country)<0)cs.push(e.country)});return cs}
 function holBanner(){var el=$("hol");if(!el)return;var cs=holCurs(new Date());el.hidden=!cs.length;if(cs.length)$("holt").textContent=cs.join(", ")+" holiday today: expect thinner liquidity"}
 function holLine(d){var cs=holCurs(d);return cs.length?cs.join(", ")+" holiday: expect thinner liquidity":""}
 function render(){
-  $("chips").innerHTML=CURS.map(function(c){return'<button class="chip'+(S.cur===c?" on":"")+'" data-c="'+c+'">'+(c==="ALL"?"All":c)+'</button>'}).join("");
+  $("chips").innerHTML=CURS.map(function(c){return(c==="XAU"?'<i class="vd"></i>':"")+'<button class="chip'+(S.cur===c?" on":"")+'" data-c="'+c+'">'+curLab(c)+'</button>'}).join("");
+  $("mk").hidden=!MKI[S.cur];if(MKI[S.cur])$("mkt").textContent=MKI[S.cur];
   $("imp").hidden=!S.showImp;
   document.querySelectorAll("#imp button").forEach(function(b){b.classList.toggle("on",+b.dataset.i===S.imp)});
   var now=Date.now(),span=DAY===7?7:1,start=new Date();start.setHours(0,0,0,0);if(DAY===1)start.setDate(start.getDate()+1);
   var out="",dayHad=false;
   for(var k=0;k<span;k++){
     var d=new Date(start);d.setDate(d.getDate()+k);var ds=d.toDateString();
-    var all=EV.filter(function(e){return new Date(e.ts).toDateString()===ds&&(S.cur==="ALL"||e.c===S.cur)});
+    var all=EV.filter(function(e){return new Date(e.ts).toDateString()===ds&&curOk(e.c,e.n)});
     var rows=all.filter(function(e){return!S.showImp||e.i>=S.imp});
     if(all.length)dayHad=true;
     if(!rows.length)continue;
@@ -335,7 +352,7 @@ function tick(){
   var now=Date.now(),nx=null;
   var u=EV.filter(function(e){return e.ts>now&&new Date(e.ts).toDateString()===new Date().toDateString()}).length;
   if(u!==lastUp){var f0=lastUp===-1;lastUp=u;if(!f0){render();return}}
-  ALL.forEach(function(e){if(e.impact!=="High"||(S.cur!=="ALL"&&e.country!==S.cur))return;var t=Date.parse(e.date);if(t>now&&(!nx||t<nx.t))nx={t:t,c:e.country,n:e.title}});
+  ALL.forEach(function(e){if(e.impact!=="High"||!curOk(e.country,e.title))return;var t=Date.parse(e.date);if(t>now&&(!nx||t<nx.t))nx={t:t,c:e.country,n:e.title}});
   NX=nx;
   if(nx){var q=Math.round((nx.t-now)/1000),h=Math.floor(q/3600),m=Math.floor(q%3600/60),sc=q%60,cd=(h?h+":":"")+pad(m)+":"+pad(sc),d=new Date(nx.t);
     if(d.toDateString()===new Date().toDateString()){$("nl").textContent="Next high impact · "+nx.c+" · "+fm(nx.t);$("nt").textContent=nx.n;$("ns").textContent="in "+cd}
@@ -346,7 +363,7 @@ function toast(a,b,c){$("ta").textContent=a;$("tb").textContent=b;$("tc").textCo
   clearTimeout(toast.t);toast.t=setTimeout(function(){$("toast").classList.remove("show")},7000);
   try{if(window.Notification&&Notification.permission==="granted")new Notification(b,{body:c})}catch(e){}}
 function summary(){
-  var hi=EV.filter(function(e){return e.i===3&&(S.cur==="ALL"||e.c===S.cur)});
+  var hi=EV.filter(function(e){return e.i===3&&curOk(e.c,e.n)});
   var rest=EV.filter(function(e){return e.i<3}).length;
   var names=hi.map(function(e){return e.t+" "+e.c+" "+e.n}).slice(0,3).join(" · ");
   toast("News Radar · "+(S.dFor==="tomorrow"?"Tomorrow":"Today"),hi.length+" high-impact events",names+(hi.length>3?" +"+(hi.length-3)+" more":"")+". "+rest+" smaller events: check the app.")
@@ -379,13 +396,13 @@ $("list").onclick=function(e){
   if(nx&&nx.classList.contains("det")){nx.remove();r.classList.remove("open");delete OPEN[k];return}
   r.classList.add("open");OPEN[k]=1;r.insertAdjacentHTML("afterend",detH(r.dataset.p,r.dataset.r))
 };
-$("curSel").innerHTML=CURS.map(function(c){return"<option value='"+c+"'>"+(c==="ALL"?"All currencies":c)+"</option>"}).join("");
-function sync(){$("dOn").checked=S.dOn;$("dTime").value=S.dTime;$("dFor").value=S.dFor;$("lOn").checked=S.lOn;$("lead").value=S.lead;$("curSel").value=S.cur;$("shImp").checked=!!S.showImp;$("curTxt").textContent=S.cur==="ALL"?"All currencies":S.cur+" only"}
+$("curSel").innerHTML=CURS.map(function(c){return"<option value='"+c+"'>"+(c==="ALL"?"All currencies":curLab(c))+"</option>"}).join("");
+function sync(){$("dOn").checked=S.dOn;$("dTime").value=S.dTime;$("dFor").value=S.dFor;$("lOn").checked=S.lOn;$("lead").value=S.lead;$("curSel").value=S.cur;$("shImp").checked=!!S.showImp;$("curTxt").textContent=S.cur==="ALL"?"All currencies":curLab(S.cur)+" only"}
 [["dOn","dOn","c"],["dTime","dTime"],["dFor","dFor"],["lOn","lOn","c"],["lead","lead","n"],["curSel","cur"]].forEach(function(a){
   $(a[0]).onchange=function(){S[a[1]]=a[2]==="c"?this.checked:a[2]==="n"?+this.value:this.value;save();sync();render()}});
 var LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
 function fm(ts){var d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())}
-function isHi(e){return e.i==="High"&&(S.cur==="ALL"||e.c===S.cur)}
+function isHi(e){return e.i==="High"&&curOk(e.c,e.n)}
 function pushPrefs(){clearTimeout(pushPrefs.t);pushPrefs.t=setTimeout(schedule,700)}
 function schedule(){
   if(!LN)return Promise.resolve();
@@ -419,7 +436,8 @@ try{var c=JSON.parse(localStorage.getItem("nrEv")||"null");if(c){ALL=c.e;LASTOK=
 $("st").onclick=refresh;
 try{var cb=JSON.parse(localStorage.getItem("nrBls")||"null");if(cb){BLS=cb.b||{};BLSt=cb.t||0}}catch(e){}
 try{var cz=JSON.parse(localStorage.getItem("nrBea")||"null");if(cz){BEA=cz.b||{};BEAt=cz.t||0}}catch(e){}
-try{var cj=JSON.parse(localStorage.getItem("nrJb")||"null");if(cj){JB=cj.e||[];JBst="ok"}JBt=+localStorage.getItem("nrJbt")||0}catch(e){}
+try{var cj=JSON.parse(localStorage.getItem("nrJb")||"null");if(cj){JB=cj.e||[];JBst="ok"}JBt=+localStorage.getItem("nrJbt")||0;var cs=JSON.parse(localStorage.getItem("nrJbs")||"null");if(cs&&cs.s&&cs.s!=="load"){JBst=cs.s;JBmsg=cs.m||""}}catch(e){}
+$("lb").onclick=function(){if(!jbOn()||JBbusy)return;if(Date.now()-JBt<312000){toast("JBlanked","Please wait a few minutes","The free plan allows one check every 5 minutes.");return}JBbusy=true;loadJb().then(function(){JBbusy=false})};
 sync();render();view();stamp();bstamp();refresh();
 setInterval(maybeBls,15000);setTimeout(maybeBls,2500);setInterval(maybeBea,15000);setTimeout(maybeBea,3500);setInterval(maybeJb,20000);setTimeout(maybeJb,4500);
 </script>
