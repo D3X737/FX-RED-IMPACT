@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
 env:
-  APP_VERSION: "1.4"
-  VERSION_CODE: "8"
+  APP_VERSION: "1.5"
+  VERSION_CODE: "9"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,14 +23,13 @@ jobs:
         env:
           BLS_KEY: ${{ secrets.BLS_KEY }}
           BEA_KEY: ${{ secrets.BEA_KEY }}
-          JB_KEY: ${{ secrets.JBLANKED_KEY }}
         run: |
           mkdir -p www assets
           cp index.html www/index.html
           python3 - <<'PY'
           import os,json
           p='www/index.html';s=open(p,encoding='utf-8').read()
-          for k in ('BLS_KEY','BEA_KEY','JB_KEY'):
+          for k in ('BLS_KEY','BEA_KEY'):
               s=s.replace('__%s__'%k,json.dumps(os.environ.get(k,'').strip())[1:-1])
           open(p,'w',encoding='utf-8').write(s)
           PY
