@@ -86,6 +86,26 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
 .toast .b{font-weight:700;margin:2px 0}
 .toast .c{font-size:14px;color:var(--tx2)}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--tx2);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.setc{padding:14px 16px;margin-bottom:4px}
+.setr{display:flex;justify-content:space-between;align-items:center}
+.setti{font-size:15px;font-weight:600}
+.pill{background:rgba(52,199,89,.16);color:#34c759;border-radius:10px;padding:3px 10px;font-size:12px}
+.pill.off{background:rgba(142,142,147,.2);color:var(--tx2)}.pill.warn{background:rgba(245,135,31,.18);color:#f5871f}
+.setl{font-size:14px;margin-top:8px}
+.setd{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:6px}
+.setd.first{border-top:.5px solid var(--line);margin-top:12px;padding-top:10px}
+.seg2{display:flex;background:var(--seg);border-radius:11px;padding:3px}
+.seg2 button{flex:1;border:0;background:none;color:var(--tx2);font:600 12.5px inherit;font-family:inherit;padding:7px 4px;border-radius:8px;white-space:nowrap}
+.seg2 button.on{background:var(--on);color:var(--tx)}
+.sr.col{flex-direction:column;align-items:stretch;gap:10px}
+.wl{display:flex;flex-wrap:wrap;gap:8px}
+.wn{color:var(--tx2);font-size:12px}
+.tap{cursor:pointer}.chv{color:var(--tx2);font-size:22px;line-height:1}
+.stt{font-size:13px;display:flex;align-items:center;gap:6px;text-align:right}
+.sd{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}.sd.ok{background:#34c759}.sd.warn{background:#f5871f}.sd.err{background:#ff453a}.sd.wait{background:#8e8e93}
+.tp{display:flex;gap:8px;padding:0 0 12px}
+.btn2{flex:1;border:0;background:var(--seg);color:var(--blue);font:600 14px inherit;font-family:inherit;padding:10px;border-radius:10px}
+.dl{padding:0 0 10px;font-size:12px;color:var(--tx2)}.dl div{display:flex;align-items:center;gap:8px;padding:6px 0}
 </style>
 </head>
 <body>
@@ -107,31 +127,40 @@ select,input[type=time]{background:var(--seg);color:var(--tx);border:0;border-ra
 
 <div id="v-set" hidden>
   <h1>Alerts</h1>
-  <div class="sub">Stay ahead of the news that moves your trades.</div>
-  <div class="hd">Calendar view</div>
-  <div class="card set">
-    <div class="sr"><div>Show impact filter<small>High, Medium + and All buttons on the Calendar</small></div><label class="sw"><input type="checkbox" id="shImp"><i></i></label></div>
+  <div class="card setc" id="setup">
+    <div class="setr"><span class="setti">Your alert setup</span><span class="pill" id="sp">On</span></div>
+    <div class="setl" id="sl1"></div>
+    <div class="sub" id="sl2" style="margin:2px 0 0"></div>
+    <div class="setd first"><span class="sub">Next alert</span><span id="sn">—</span></div>
+    <div class="setd"><span class="sub">Alerts set through</span><span id="st2">—</span></div>
   </div>
+  <div class="hd">Calendar view</div>
+  <div class="card set"><div class="sr"><div>Show impact filter<small>High, Medium + and All on the Calendar</small></div><label class="sw"><input type="checkbox" id="shImp"><i></i></label></div></div>
   <div class="hd">Daily summary</div>
   <div class="card set">
-    <div class="sr"><div>Send every day<small>High-impact events only</small></div><label class="sw"><input type="checkbox" id="dOn" checked><i></i></label></div>
-    <div class="sr"><div>Time</div><input type="time" id="dTime" value="19:00"></div>
-    <div class="sr"><div>Summary covers<small>Low and medium news: “check the app”</small></div><select id="dFor"><option value="tomorrow">Tomorrow</option><option value="today">Today</option></select></div>
+    <div class="sr"><div>Send every day<small>Follows your alert level and watchlist</small></div><label class="sw"><input type="checkbox" id="dOn"><i></i></label></div>
+    <div class="sr"><div>Time</div><input type="time" id="dTime"></div>
+    <div class="sr"><div>Covers</div><select id="dFor"><option value="tomorrow">Tomorrow</option><option value="today">Today</option></select></div>
   </div>
   <div class="hd">Before the news</div>
   <div class="card set">
-    <div class="sr"><div>Heads-up alert<small>High-impact events only</small></div><label class="sw"><input type="checkbox" id="lOn" checked><i></i></label></div>
-    <div class="sr"><div>Alert me</div><select id="lead"><option value="15">15 min before</option><option value="30">30 min before</option></select></div>
+    <div class="sr"><div>Heads-up alert<small>Follows your alert level and watchlist</small></div><label class="sw"><input type="checkbox" id="lOn"><i></i></label></div>
+    <div class="sr col"><div>Alert level</div><div class="seg2" id="lvl"><button data-l="3">High</button><button data-l="2">High + medium</button><button data-l="1">All</button></div></div>
+    <div class="sr col"><div>Lead time</div><div class="seg2" id="ldt"><button data-m="5">5 min</button><button data-m="15">15 min</button><button data-m="30">30 min</button><button data-m="60">60 min</button></div></div>
   </div>
-  <div class="hd">My currencies</div>
-  <div class="card set"><div class="sr"><div>Only alert for<small id="curTxt">All currencies</small></div><select id="curSel"></select></div></div>
-  <button class="btn" id="pv1">Send me a test summary</button>
-  <button class="btn" id="pv2">Send me a test heads-up</button>
-  <button class="btn" id="pv3">Allow phone notifications</button>
-  <div class="sub" style="margin:14px 6px">Alerts are scheduled on your phone, so they arrive even when the app is closed. Open the app about once a week to refresh the calendar. For on-time alerts, set this app’s battery option to Unrestricted.</div>
-  <div class="sub" id="lu" style="text-align:center;margin-top:4px"></div>
-  <div class="sub" id="lb" style="text-align:center;margin-top:2px"></div>
-  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.5</div>
+  <div class="hd">My watchlist</div>
+  <div class="card set"><div class="sr col" style="border:0"><div class="seg2" id="wm"><button data-w="cur">Currencies</button><button data-w="pair">Pairs</button></div><div class="wl" id="wl"></div><small class="wn" id="wn"></small></div></div>
+  <div class="hd">Checks</div>
+  <div class="card set">
+    <div class="sr tap" id="tst"><div>Send a test<small>Summary or heads-up</small></div><span class="chv">›</span></div>
+    <div class="tp" id="tstp" hidden><button class="btn2" id="pv1">Test summary</button><button class="btn2" id="pv2">Test heads-up</button></div>
+    <div class="sr tap" id="nrow"><div>Notifications<small id="ns2">Checking…</small></div><span class="stt" id="nst"></span></div>
+    <div class="sr tap" id="dsr"><div>Data sources<small id="dss">BLS, BEA and Biquote</small></div><span class="stt" id="dsd"></span></div>
+    <div class="dl" id="dlist" hidden></div>
+  </div>
+  <div class="sub" style="margin:14px 6px 0;text-align:center">Set the battery option to Unrestricted for on-time alerts. Open the app about once a week.</div>
+  <div class="sub" id="lu" style="text-align:center;margin-top:6px"></div>
+  <div class="sub" style="text-align:center;margin-top:4px">FX RED ALERT v1.6</div>
 </div>
 
 <div class="tab"><button class="on" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendar</button><span class="dv"></span><button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alerts</button></div>
@@ -241,14 +270,17 @@ function loadBls(){
     bstamp();view()})
 }
 var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-function bstamp(){var el=$("lb");if(!el)return;var o1=BLS_KEY&&BLS_KEY.indexOf("__")!==0,o2=beaOn();
-  var us=[],t=[];
-  if(o1){var p=BLS["CES0000000001"];us.push(p&&p.latest?"BLS "+MN[+p.latest.slice(5,7)-1]+" "+p.latest.slice(0,4):BLSerr?"BLS unavailable":"BLS waiting")}
-  if(o2){if(!BEA.gdp)us.push(BEAerr?"BEA unavailable":"BEA waiting");else{var g=BEA.gdp.latest,c=BEA.core&&BEA.core.latest;
-    us.push(g?"GDP "+g.slice(4)+" "+g.slice(0,4):"GDP not found");us.push(c?"PCE "+MN[+c.slice(5,7)-1]+" "+c.slice(0,4):"PCE not found")}}
-  if(us.length)t.push("US actuals: "+us.join(" · "));
-  t.push("All pairs: "+(BQst==="ok"&&BQt?"Biquote updated "+fm(BQt)+" · "+BQmsg+" · "+BQm+" matched":BQst==="load"?"Biquote checking…":BQst==="err"?"Biquote unavailable ("+(BQmsg||"no details")+")":"Biquote ready (tap here to check now)"));
-  el.textContent=t.join("\n")}
+function bstamp(){
+  var rows=[],bad=0,wait=0;
+  function add(q,st,txt){rows.push('<div'+(q?' class="dq"':'')+'><i class="sd '+st+'"></i><span>'+txt+'</span></div>');if(st==="err"||st==="warn")bad++;else if(st==="wait")wait++}
+  var o1=BLS_KEY&&BLS_KEY.indexOf("__")!==0,o2=beaOn();
+  if(o1){var p=BLS["CES0000000001"];if(p&&p.latest)add(0,"ok","BLS (US jobs and prices): data to "+MN[+p.latest.slice(5,7)-1]+" "+p.latest.slice(0,4));else add(0,BLSerr?"err":"wait",BLSerr?"BLS: unavailable":"BLS: waiting for first update")}
+  if(o2){if(!BEA.gdp)add(0,BEAerr?"err":"wait",BEAerr?"BEA: unavailable":"BEA: waiting for first update");else{var g=BEA.gdp.latest,c=BEA.core&&BEA.core.latest;
+    add(0,g&&c?"ok":"warn","BEA (GDP, PCE): "+(g?"GDP "+g.slice(4)+" "+g.slice(0,4):"GDP not found")+" · "+(c?"PCE "+MN[+c.slice(5,7)-1]+" "+c.slice(0,4):"PCE not found"))}}
+  add(1,BQst==="ok"&&BQt?"ok":BQst==="err"?"err":"wait",BQst==="ok"&&BQt?"Biquote (all pairs): updated "+fm(BQt)+" · "+BQmsg+" · "+BQm+" matched":BQst==="load"?"Biquote: checking…":BQst==="err"?"Biquote unavailable ("+(BQmsg||"no details")+"). Tap to retry":"Biquote: ready. Tap to check now");
+  var dl=$("dlist");if(!dl)return;dl.innerHTML=rows.join("");
+  var sm=bad?bad+(bad===1?" source needs":" sources need")+" attention":wait?"Waiting for first update":"All connected";
+  $("dsd").innerHTML='<i class="sd '+(bad?"err":wait?"wait":"ok")+'"></i>'+sm}
 function loadBea(){
   if(!beaOn()||!HX||!HX.get)return Promise.resolve();
   BEAt=Date.now();var d=new Date(),y=d.getFullYear(),yrs=d.getMonth()<2?(y-1)+","+y:String(y),
@@ -307,9 +339,9 @@ function rowH(e){
 var IC={clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'};
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
-function holCurs(d){var k=ymd(d),cs=[];ALL.forEach(function(e){if(e.impact!=="Holiday"||String(e.date).slice(0,10)!==k)return;if(!curOk(e.country,e.title))return;if(cs.indexOf(e.country)<0)cs.push(e.country)});return cs}
-function holBanner(){var el=$("hol");if(!el)return;var cs=holCurs(new Date());el.hidden=!cs.length;if(cs.length)$("holt").textContent=cs.join(", ")+" holiday today: expect thinner liquidity"}
-function holLine(d){var cs=holCurs(d);return cs.length?cs.join(", ")+" holiday: expect thinner liquidity":""}
+function holCurs(d,fn){var k=ymd(d),cs=[];ALL.forEach(function(e){if(e.impact!=="Holiday"||String(e.date).slice(0,10)!==k)return;if(!fn(e.country,e.title))return;if(cs.indexOf(e.country)<0)cs.push(e.country)});return cs}
+function holBanner(){var el=$("hol");if(!el)return;var cs=holCurs(new Date(),curOk);el.hidden=!cs.length;if(cs.length)$("holt").textContent=cs.join(", ")+" holiday today: expect thinner liquidity"}
+function holLine(d){var cs=holCurs(d,function(c){return alOk(c)});return cs.length?cs.join(", ")+" holiday: expect thinner liquidity":""}
 function render(){
   $("chips").innerHTML=CURS.map(function(c){return'<button class="chip'+(S.cur===c?" on":"")+'" data-c="'+c+'">'+curLab(c)+'</button>'}).join("");
   $("imp").hidden=!S.showImp;
@@ -364,7 +396,7 @@ $("shImp").onchange=function(){S.showImp=this.checked;if(this.checked)S.imp=0;sa
 $("imp").onclick=function(e){if(e.target.dataset.i){S.imp=+e.target.dataset.i;save();render()}};
 $("chips").onclick=function(e){if(e.target.dataset.c){S.cur=e.target.dataset.c;save();sync();render()}};
 function go(v){document.querySelectorAll(".tab button").forEach(function(x){x.classList.toggle("on",x.dataset.v===v)});
-  $("v-cal").hidden=v!=="cal";$("v-set").hidden=v!=="set";window.scrollTo(0,0)}
+  $("v-cal").hidden=v!=="cal";$("v-set").hidden=v!=="set";if(v==="set")checkHealth();window.scrollTo(0,0)}
 document.querySelector(".tab").onclick=function(e){var b=e.target.closest("button");if(b)go(b.dataset.v)};
 $("bell").onclick=enableAlerts;
 $("next").onclick=function(){
@@ -384,50 +416,101 @@ $("list").onclick=function(e){
   if(nx&&nx.classList.contains("det")){nx.remove();r.classList.remove("open");delete OPEN[k];return}
   r.classList.add("open");OPEN[k]=1;r.insertAdjacentHTML("afterend",detH(r.dataset.p,r.dataset.r))
 };
-$("curSel").innerHTML=CURS.map(function(c){return"<option value='"+c+"'>"+(c==="ALL"?"All currencies":curLab(c))+"</option>"}).join("");
-function sync(){$("dOn").checked=S.dOn;$("dTime").value=S.dTime;$("dFor").value=S.dFor;$("lOn").checked=S.lOn;$("lead").value=S.lead;$("curSel").value=S.cur;$("shImp").checked=!!S.showImp;$("curTxt").textContent=S.cur==="ALL"?"All currencies":curLab(S.cur)+" only"}
-[["dOn","dOn","c"],["dTime","dTime"],["dFor","dFor"],["lOn","lOn","c"],["lead","lead","n"],["curSel","cur"]].forEach(function(a){
-  $(a[0]).onchange=function(){S[a[1]]=a[2]==="c"?this.checked:a[2]==="n"?+this.value:this.value;save();sync();render()}});
+var PAIRS=["EUR/USD","GBP/USD","USD/JPY","AUD/USD","NZD/USD","USD/CAD","USD/CHF","EUR/GBP","EUR/JPY","GBP/JPY"],WCUR=["USD","EUR","GBP","JPY","AUD","NZD","CAD","CHF"],PLAN=null,PERM,EXACT=null;
+function wlInit(){
+  if(!S.wmode){S.wmode="cur";S.wcur=(WCUR.indexOf(S.cur)>=0)?[S.cur]:[];S.wpair=[]}
+  if(!Array.isArray(S.wcur))S.wcur=[];if(!Array.isArray(S.wpair))S.wpair=[];
+  if([1,2,3].indexOf(+S.al)<0)S.al=3;S.al=+S.al;
+  if([5,15,30,60].indexOf(+S.lead)<0)S.lead=15;S.lead=+S.lead}
+function wlSet(){var o=[];if(S.wmode==="pair"){S.wpair.forEach(function(p){p.split("/").forEach(function(c){if(o.indexOf(c)<0)o.push(c)})})}else o=S.wcur.slice();return o.length?o:null}
+function alOk(c){var w=wlSet();return!w||w.indexOf(c)>=0}
+function renderWatch(){var pair=S.wmode==="pair",list=pair?PAIRS:WCUR,sel=pair?S.wpair:S.wcur,w=wlSet();
+  $("wl").innerHTML=list.map(function(x){return'<button class="chip'+(sel.indexOf(x)>=0?" on":"")+'" data-x="'+x+'">'+x+'</button>'}).join("");
+  $("wn").textContent=w?"Alerts cover only: "+WCUR.filter(function(c){return w.indexOf(c)>=0}).join(", "):"Nothing selected, so alerts cover all currencies."}
+function setupCard(){if(!$("sp"))return;var on=S.lOn||S.dOn,ok=PERM==="granted"||PERM===undefined||PERM==="none",pill=!on?["Off","off"]:ok?["On",""]:["Needs permission","warn"];
+  $("sp").textContent=pill[0];$("sp").className="pill "+pill[1];
+  $("sl1").textContent=S.lOn?(S.al===3?"High impact":S.al===2?"High and medium impact":"All impact levels")+" · "+S.lead+" min before":"Heads-up alerts are off";
+  var w=wlSet();$("sl2").textContent=w?"Watching "+WCUR.filter(function(c){return w.indexOf(c)>=0}).join(", "):"Watching all currencies";
+  $("sn").textContent=PLAN&&PLAN.next?PLAN.next:"—";$("st2").textContent=PLAN&&PLAN.through?PLAN.through:"—";
+  var n=$("nst"),m=$("ns2");
+  if(PERM==="granted"){n.innerHTML='<i class="sd ok"></i>Allowed';m.textContent=EXACT==="denied"?"Exact alarms are off, so alerts may be late":"Exact alarms allowed"}
+  else if(PERM===undefined||PERM==="none"){n.innerHTML='<i class="sd wait"></i>Android app only';m.textContent="Install the app to turn alerts on"}
+  else{n.innerHTML='<i class="sd err"></i>Not allowed';m.textContent="Tap to allow notifications"}}
+function sync(){
+  $("dOn").checked=S.dOn;$("dTime").value=S.dTime;$("dFor").value=S.dFor;$("lOn").checked=S.lOn;$("shImp").checked=!!S.showImp;
+  document.querySelectorAll("#lvl button").forEach(function(b){b.classList.toggle("on",+b.dataset.l===S.al)});
+  document.querySelectorAll("#ldt button").forEach(function(b){b.classList.toggle("on",+b.dataset.m===S.lead)});
+  document.querySelectorAll("#wm button").forEach(function(b){b.classList.toggle("on",b.dataset.w===S.wmode)});
+  renderWatch();setupCard()}
+[["dOn","dOn","c"],["dTime","dTime"],["dFor","dFor"],["lOn","lOn","c"]].forEach(function(a){
+  $(a[0]).onchange=function(){S[a[1]]=a[2]==="c"?this.checked:this.value;save();sync();render()}});
+$("lvl").onclick=function(e){var b=e.target.closest("button");if(b){S.al=+b.dataset.l;save();sync()}};
+$("ldt").onclick=function(e){var b=e.target.closest("button");if(b){S.lead=+b.dataset.m;save();sync()}};
+$("wm").onclick=function(e){var b=e.target.closest("button");if(b){S.wmode=b.dataset.w;save();sync()}};
+$("wl").onclick=function(e){var b=e.target.closest("button");if(!b)return;var a=S.wmode==="pair"?S.wpair:S.wcur,x=b.dataset.x,i=a.indexOf(x);if(i>=0)a.splice(i,1);else a.push(x);save();sync()};
+$("tst").onclick=function(){$("tstp").hidden=!$("tstp").hidden};
+$("nrow").onclick=function(){if(PERM!=="granted")enableAlerts()};
+$("dsr").onclick=function(){$("dlist").hidden=!$("dlist").hidden};
 var LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
 function fm(ts){var d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())}
-function isHi(e){return e.i==="High"&&curOk(e.c,e.n)}
+function lvName(){return S.al===3?"high-impact":S.al===2?"medium and high-impact":""}
+function dayLab(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:"short"})+" "+fm(ts)}
+function buildPlan(){
+  var now=Date.now(),sums=[],evl=[],ev=ALL.map(function(e){return{c:e.country,n:e.title,i:({High:3,Medium:2,Low:1})[e.impact]||0,hol:e.impact==="Holiday",ts:Date.parse(e.date)}}).filter(function(e){return e.ts}),
+    pass=function(e){return e.i>=S.al&&e.i>0&&alOk(e.c)},hi=ev.filter(pass),nm=lvName();
+  if(S.lOn){var seen={};hi.slice().sort(function(a,b){return a.ts-b.ts}).forEach(function(e){var at=e.ts-S.lead*60000;if(at<=now||seen[e.ts])return;seen[e.ts]=1;
+    var g=hi.filter(function(x){return x.ts===e.ts}).sort(function(x,y){return y.i-x.i}),b=g[0],lv=b.i===3?"High":b.i===2?"Medium":"Low";
+    evl.push({at:at,ts:e.ts,label:b.c+" "+b.n,item:{title:b.c+" "+b.n+(g.length>1?" +"+(g.length-1)+" more":""),body:lv+" impact at "+fm(e.ts)+" (in "+S.lead+" min). Consider closing or protecting open trades.",schedule:{at:new Date(at),allowWhileIdle:true}}})})}
+  if(S.dOn){var hm=S.dTime.split(":"),w=S.dFor==="tomorrow"?"tomorrow":"today";for(var k=0;k<7;k++){var sat=new Date();sat.setDate(sat.getDate()+k);sat.setHours(+hm[0],+hm[1],0,0);if(sat.getTime()<=now)continue;
+    var t=new Date(sat);t.setDate(t.getDate()+(w==="tomorrow"?1:0));var ds=t.toDateString(),
+      day=ev.filter(function(e){return new Date(e.ts).toDateString()===ds&&!e.hol&&e.i>0}),h=day.filter(pass),rest=day.length-h.length,hl=holLine(t);
+    sums.push({at:sat.getTime(),item:{title:day.length?h.length+" "+(nm?nm+" ":"")+"event"+(h.length===1?"":"s")+" "+w:"Daily summary",
+      body:(hl?hl+"\n":"")+(day.length?(h.length?h.slice(0,4).map(function(e){return fm(e.ts)+" "+e.c+" "+e.n}).join("\n")+(h.length>4?"\n+"+(h.length-4)+" more":""):"No "+(nm?nm+" ":"")+"news.")+(rest?"\n"+rest+" other events: check the app.":""):"Open the app to see the news for "+w+"."),
+      schedule:{at:sat,allowWhileIdle:true}}})}}
+  var rem=new Date();rem.setDate(rem.getDate()+6);rem.setHours(10,0,0,0);
+  var room=Math.max(0,120-sums.length-1),capped=evl.length>room,use=evl.slice(0,room),list=[];
+  sums.forEach(function(x,i){x.item.id=100+i;list.push(x.item)});
+  list.push({id:99,title:"Time to refresh",body:"Open FX RED ALERT so your alerts stay up to date.",schedule:{at:rem,allowWhileIdle:true}});
+  use.forEach(function(x,i){x.item.id=1000+i;list.push(x.item)});
+  var nE=use[0],nS=sums[0],next="—";
+  if(nE&&(!nS||nE.at<=nS.at))next=dayLab(nE.ts)+" · "+nE.label;else if(nS)next="Summary · "+dayLab(nS.at);
+  var fl=function(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})},through="—";
+  if(S.lOn&&capped&&use.length)through=fl(use[use.length-1].ts);
+  else if(S.lOn&&ev.length)through=fl(Math.max.apply(null,ev.map(function(e){return e.ts}).concat([now])));
+  else if(sums.length)through=fl(sums[sums.length-1].at);
+  return{list:list,next:next,through:through,capped:capped}
+}
 function pushPrefs(){clearTimeout(pushPrefs.t);pushPrefs.t=setTimeout(schedule,700)}
+function checkHealth(){
+  if(!LN){PERM="none";setupCard();return Promise.resolve()}
+  return LN.checkPermissions().then(function(p){PERM=p.display;
+    return LN.checkExactNotificationSetting?LN.checkExactNotificationSetting().then(function(x){EXACT=x.exact_alarm},function(){EXACT=null}):0}).then(setupCard,setupCard)}
 function schedule(){
+  PLAN=buildPlan();setupCard();
   if(!LN)return Promise.resolve();
-  return LN.checkPermissions().then(function(p){if(p.display!=="granted")return;
-   return LN.getPending().then(function(q){return q.notifications.length?LN.cancel({notifications:q.notifications.map(function(n){return{id:n.id}})}):0}).then(function(){
-    var now=Date.now(),list=[],ev=ALL.map(function(e){return{c:e.country,n:e.title,i:e.impact,ts:Date.parse(e.date)}}).filter(function(e){return e.ts}),hi=ev.filter(isHi);
-    if(S.lOn){var seen={};hi.forEach(function(e){var at=e.ts-S.lead*60000;if(at<=now||seen[e.ts])return;seen[e.ts]=1;var g=hi.filter(function(x){return x.ts===e.ts});
-      list.push({id:1000+list.length,title:e.c+" "+e.n+(g.length>1?" +"+(g.length-1)+" more":""),body:"High impact at "+fm(e.ts)+" (in "+S.lead+" min). Consider closing or protecting open trades.",schedule:{at:new Date(at),allowWhileIdle:true}})})}
-    if(S.dOn){var hm=S.dTime.split(":"),w=S.dFor==="tomorrow"?"tomorrow":"today";for(var k=0;k<7;k++){var at=new Date();at.setDate(at.getDate()+k);at.setHours(+hm[0],+hm[1],0,0);if(at.getTime()<=now)continue;
-      var t=new Date(at);t.setDate(t.getDate()+(w==="tomorrow"?1:0));var ds=t.toDateString();
-      var day=ev.filter(function(e){return new Date(e.ts).toDateString()===ds&&e.i!=="Holiday"}),h=day.filter(isHi),rest=day.length-h.length,hl=holLine(t);
-      list.push({id:100+k,title:day.length?h.length+" high-impact event"+(h.length===1?"":"s")+" "+w:"Daily summary",
-        body:(hl?hl+"\n":"")+(day.length?(h.length?h.slice(0,4).map(function(e){return fm(e.ts)+" "+e.c+" "+e.n}).join("\n")+(h.length>4?"\n+"+(h.length-4)+" more":""):"No high-impact news.")+(rest?"\n"+rest+" smaller events: check the app.":""):"Open the app to see the news for "+w+"."),
-        schedule:{at:at,allowWhileIdle:true}})}}
-    var rem=new Date();rem.setDate(rem.getDate()+6);rem.setHours(10,0,0,0);
-    list.push({id:99,title:"Time to refresh",body:"Open FX RED ALERT so your alerts stay up to date.",schedule:{at:rem,allowWhileIdle:true}});
-    return LN.schedule({notifications:list.slice(0,60)})})})}
+  return LN.checkPermissions().then(function(p){PERM=p.display;setupCard();if(p.display!=="granted")return;
+   return LN.getPending().then(function(q){return q.notifications.length?LN.cancel({notifications:q.notifications.map(function(n){return{id:n.id}})}):0}).then(function(){return LN.schedule({notifications:PLAN.list})})})}
 function enableAlerts(){
   if(!LN)return toast("Install the app first","Alerts work in the installed Android app","");
   LN.requestPermissions().then(function(p){if(p.display!=="granted")throw new Error("Notification permission was not granted");
     return LN.checkExactNotificationSetting().then(function(x){if(x.exact_alarm!=="granted")return LN.changeExactNotificationSetting()}).catch(function(){})})
-  .then(refresh).then(schedule).then(function(){toast("Alerts are on","You’re all set","Alerts arrive even when the app is closed.")})
+  .then(refresh).then(schedule).then(checkHealth).then(function(){toast("Alerts are on","You’re all set","Alerts arrive even when the app is closed.")})
   .catch(function(e){toast("Couldn’t turn on alerts",String(e.message||e),"")})}
 function test(k){
   if(!LN)return toast("Install the app first","Tests work in the installed Android app","");
   LN.schedule({notifications:[{id:98,title:k==="digest"?"2 high-impact events tomorrow":"USD Core PCE (sample)",body:k==="digest"?"14:30 USD Core PCE Price Index m/m\n14:30 USD Prelim GDP q/q\n8 smaller events: check the app.":"High impact at 14:30 (in "+S.lead+" min). Consider closing or protecting open trades.",schedule:{at:new Date(Date.now()+4000),allowWhileIdle:true}}]})
   .then(function(){toast("Test sent","Lock your phone","It arrives in a few seconds.")})}
-$("pv1").onclick=function(){test("digest")};$("pv2").onclick=function(){test("lead")};$("pv3").onclick=enableAlerts;
+$("pv1").onclick=function(){test("digest")};$("pv2").onclick=function(){test("lead")};
 $("day").onclick=function(e){if(e.target.dataset.d!==undefined){DAY=+e.target.dataset.d;document.querySelectorAll("#day button").forEach(function(b){b.classList.toggle("on",b===e.target)});load()}};
 try{var c=JSON.parse(localStorage.getItem("nrEv")||"null");if(c){ALL=c.e;LASTOK=c.t||0}}catch(e){}
 $("st").onclick=refresh;
 try{var cb=JSON.parse(localStorage.getItem("nrBls")||"null");if(cb){BLS=cb.b||{};BLSt=cb.t||0}}catch(e){}
 try{var cz=JSON.parse(localStorage.getItem("nrBea")||"null");if(cz){BEA=cz.b||{};BEAt=cz.t||0}}catch(e){}
 try{var cq=JSON.parse(localStorage.getItem("nrBq")||"null");if(cq){BQ=cq.e||[];BQst="ok";BQmsg=BQ.length+" events"}BQt=+localStorage.getItem("nrBqt")||0;var cs=JSON.parse(localStorage.getItem("nrBqs")||"null");if(cs&&cs.s&&cs.s!=="load"){BQst=cs.s;BQmsg=cs.m||""}}catch(e){}
-$("lb").onclick=function(){if(BQbusy)return;if(Date.now()-BQt<30000){toast("Biquote","Just checked","Try again in a few seconds.");return}BQbusy=true;loadBq().then(function(){BQbusy=false})};
+function retryBq(){if(BQbusy)return;if(Date.now()-BQt<30000){toast("Biquote","Just checked","Try again in a few seconds.");return}BQbusy=true;loadBq().then(function(){BQbusy=false})}
+$("dlist").onclick=function(e){if(e.target.closest(".dq"))retryBq()};
 if(CURS.indexOf(S.cur)<0)S.cur="ALL";
-sync();render();view();stamp();bstamp();refresh();
+wlInit();sync();render();view();stamp();bstamp();PLAN=buildPlan();setupCard();checkHealth();refresh();
 setInterval(maybeBls,15000);setTimeout(maybeBls,2500);setInterval(maybeBea,15000);setTimeout(maybeBea,3500);setInterval(maybeBq,20000);setTimeout(maybeBq,4000);
 </script>
 </body>
